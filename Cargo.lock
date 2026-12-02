@@ -1197,6 +1197,7 @@ dependencies = [
  "laravel-rust",
  "serde",
  "serde_json",
+ "unicode-normalization",
  "uuid",
 ]
 
