@@ -1,0 +1,65 @@
+# Rust question compiler migration
+
+Status: Phase 1 foundation (in progress)
+
+This work is being implemented in the existing Laravel Rust application. It does
+not introduce a second backend or replace the existing Python compiler yet.
+
+## Compatibility constraints
+
+The Python implementation remains the reference until the Rust compiler passes
+corpus-level parity checks. The following rules are frozen:
+
+- Identity epoch 2 and the UUID namespaces in `content_identity.py`.
+- A durable question ID must come from `id`, `sourceId`, or `source_id`.
+  Text and row position must never be used as identity fallbacks.
+- Algiers inputs are processed in this order:
+  1. `algiers_quizzes1.json`
+  2. `algiers_quizzes2.json`
+- Algiers uses the explicit `later-input-wins` correction-overlay policy.
+  Conflicting revisions within one source file remain errors.
+- The learner snapshot contract remains content schema 10, exam parser 3,
+  manifest 3. No schema migration is part of Phase 1.
+
+## Phase 1 implementation
+
+The initial Rust modules are:
+
+- `domain/question/identity.rs`: Python-compatible UUID namespace constants,
+  NFC normalization, source ID extraction and stable question UUID generation.
+- `domain/question/models.rs`: imported-question and source-file metadata types.
+- `domain/question/importer.rs`: ordered JSON import, duplicate detection,
+  explicit later-file override policy and per-input SHA-256.
+- `domain/question/validation.rs`: initial response-type and option-contract
+  validation primitives.
+
+The importer currently accepts either a top-level JSON array or an object with
+a `questions` array. It intentionally preserves the original JSON payload so
+that fields not yet modeled are not discarded.
+
+## Local verification
+
+Run from the repository root:
+
+```powershell
+cargo fmt --all -- --check
+cargo test
+cargo clippy --all-targets --all-features -- -D warnings
+```
+
+## Next phases
+
+1. Add checked-in, anonymized source fixtures covering each actual Algiers
+   question shape and compare Rust normalization with Python normalization.
+2. Port category/subcategory identity, temporary clinical-case aliases,
+   clinical-case grouping and exam occurrence parsing.
+3. Port quarantine, quality diagnostics, revision audit and the complete
+   duplicate/revision policy from the Python contract.
+4. Port the SQLite schema, indexes, FTS tables, deterministic seed writer,
+   manifest and integrity checks.
+5. Build the Rust-vs-Python parity harness for the two ordered Algiers inputs.
+6. Add admin preview/review/publish endpoints only after the compiler can
+   produce and validate an immutable snapshot.
+
+Do not remove or bypass the Python production build until the parity harness
+passes on the complete Algiers corpus.
