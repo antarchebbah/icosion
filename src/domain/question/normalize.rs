@@ -131,18 +131,22 @@ pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
         !value.is_null() && **value != Value::Bool(false)
             && !matches!(*value, Value::Array(items) if items.is_empty())
     });
-    let suggestions = local.or_else(|| row.get("suggestions"));
+    let suggestions = local.or_else(|| row.get("suggestions"))
+        .or_else(|| row.get("options"))
+        .or_else(|| row.get("answers"))
+        .or_else(|| row.get("choices"));
 
     if let Some(items) = suggestions.and_then(Value::as_array) {
         return items.iter().take(LETTERS.len()).enumerate().filter_map(|(index, item)| {
             let object = item.as_object()?;
-            let text = first_string(object, &["text"])?;
+            let text = first_string(object, &["text", "label", "value", "content"])?;
             let label = option_label(object.get("id"), index);
             Some(NormalizedOption {
                 label,
                 text,
                 explanation: first_string(object, &["explanation"]),
-                is_correct: truthy_source_value(object.get("isCorrect")),
+                is_correct: ["isCorrect", "is_correct", "correct"].iter()
+                    .any(|key| truthy_source_value(object.get(*key))),
             })
         }).collect();
     }
