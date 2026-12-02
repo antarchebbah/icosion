@@ -20,9 +20,10 @@ Repeat with `algiers_quizzes2.json` after the first source passes.
 - Language
 - Explicit clinical-case source key using the agreed precedence
 - Parsed case position and optional declared total
+- Normalized answer contract: response type, option labels/text/explanations/correctness, correct labels, combination choices, QROC answers, and grading criteria
 
 The report lists field-level differences, capped at the first 500 entries while retaining the total discrepancy count.
 
 ## Safety boundary
 
-This is stage-one parity only. It does not certify answer-option extraction, QROC grading fields, clinical-case alias registry resolution, taxonomy, translations, media, or revision hashes. Do not migrate SQLite or publish packs based on this report alone. The Python reference uses the existing `content_identity.py` and `question_helpers.py`; the Rust side reads the source directly and emits a JSON projection.
+This gate now includes a first answer-contract projection for options, correct labels, combination choices, QROC answers, and grading criteria. It still does not certify full QROC grading parity, clinical-case alias registry resolution, taxonomy, translations, media, explanation normalization, or revision hashes. Do not migrate SQLite or publish packs based on this report alone. The Python reference uses the existing `content_identity.py` and `question_helpers.py`; the Rust side reads the source directly and emits a JSON projection.
