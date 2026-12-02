@@ -68,8 +68,8 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
         return Some(input.to_owned());
     }
     let decoded = html_escape::decode_html_entities(input);
-    let decoded = malformed_paragraph(decoded.as_ref());
-    let source = decoded.as_deref().unwrap_or(decoded_source_placeholder());
+    let malformed = malformed_paragraph(decoded.as_ref());
+    let source = malformed.as_deref().unwrap_or(decoded.as_ref());
     let cleaned = if !has_tag_markup(source) {
         source.to_owned()
     } else {
@@ -77,9 +77,6 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     };
     Some(normalize_lines(&cleaned, markdown))
 }
-
-// Avoid allocating a second owned string for the common no-malformed-tag case.
-fn decoded_source_placeholder() -> &'static str { "" }
 
 fn malformed_paragraph(input: &str) -> Option<String> {
     let lower = input.to_ascii_lowercase();
@@ -96,7 +93,6 @@ fn malformed_paragraph(input: &str) -> Option<String> {
                 let after_p = &trimmed[1..];
                 let whitespace = after_p.len() - after_p.trim_start().len();
                 if after_p[whitespace..].starts_with('>') {
-                    output.push_str(&input[..cursor]);
                     output.push_str("<p>");
                     cursor += 2 + skip + 1 + whitespace + 1;
                     changed = true;
