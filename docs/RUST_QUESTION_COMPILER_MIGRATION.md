@@ -99,3 +99,22 @@ needs the complete normalization pipeline, taxonomy resolution, clinical-case
 grouping, exam occurrence parsing, SQL row mapping, manifest, and quality report.
 The Algiers two-file import must remain ordered and use the explicit
 `later-input-wins` policy.
+
+## Phase 3 follow-up: importer now uses source-envelope normalization
+
+The Rust importer now delegates row expansion to
+`domain/question/normalize::extract_question_rows` rather than maintaining a
+second, narrower JSON-envelope parser. It accepts the supported top-level
+question arrays, bundle arrays, `questions` objects, and nested
+`data.questions` bundle shape, while preserving bundle metadata and source
+ordinals before identity/deduplication.
+
+Added an importer regression test for nested bundle metadata, plus normalizer
+regressions for empty `suggestionsLocal` fallback and invalid option-label
+fallback. The invalid-label fixture now expects positional labels (A, B, C…),
+matching the Python helper's option-label behavior.
+
+Validation status: repository writes are committed, but this environment has
+not run a Windows Cargo build. Run `cargo fmt --all -- --check`,
+`cargo test`, and `cargo clippy --all-targets --all-features -- -D warnings`
+locally before treating this phase as verified.
