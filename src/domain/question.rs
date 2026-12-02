@@ -325,6 +325,13 @@ mod tests {
         assert_eq!(ResponseType::from_source("QCM"), Some(ResponseType::MultipleCorrect));
         assert_eq!(ResponseType::from_source("Combinaison"), Some(ResponseType::Combination));
         assert_eq!(ResponseType::from_source("QROC"), Some(ResponseType::ShortAnswer));
+        assert_eq!(ResponseType::from_source("QCS").unwrap().as_code(), "scq");
+        assert_eq!(ResponseType::from_source("QCM").unwrap().as_code(), "mcq");
+        assert_eq!(
+            ResponseType::from_source("Combinaison").unwrap().as_code(),
+            "combination"
+        );
+        assert_eq!(ResponseType::from_source("QROC").unwrap().as_code(), "saq");
         assert_eq!(ResponseType::from_source("unknown"), None);
         assert_eq!(ResponseType::from_source(""), None);
     }
