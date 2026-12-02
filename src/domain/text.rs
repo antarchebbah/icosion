@@ -22,7 +22,10 @@ pub fn normalize_question_text(row: &Value) -> NormalizedQuestionText {
         question_plain: clean_to_pure_text(question.as_deref()),
         explanation_markdown: clean_to_markdown(explanation.as_deref()),
         explanation_plain: clean_to_pure_text(explanation.as_deref()),
-        translation: row.get("translation").filter(|value| !value.is_null()).cloned(),
+        translation: row
+            .get("translation")
+            .filter(|value| !value.is_null())
+            .cloned(),
     }
 }
 
@@ -39,9 +42,26 @@ fn first_text(row: &Value, keys: &[&str]) -> Option<String> {
 }
 
 const BLOCK_TAGS: &[&str] = &[
-    "address", "article", "aside", "blockquote", "div", "figcaption", "figure",
-    "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "main", "nav",
-    "p", "section", "tr",
+    "address",
+    "article",
+    "aside",
+    "blockquote",
+    "div",
+    "figcaption",
+    "figure",
+    "footer",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "main",
+    "nav",
+    "p",
+    "section",
+    "tr",
 ];
 
 /// Port of question_helpers._clean_markup. This small tokenizer intentionally
@@ -55,11 +75,12 @@ pub fn clean_to_pure_text(input: Option<&str>) -> Option<String> {
 }
 
 pub fn contains_html_markup(input: Option<&str>) -> bool {
-    let Some(input) = input.filter(|text| !text.is_empty()) else { return false };
+    let Some(input) = input.filter(|text| !text.is_empty()) else {
+        return false;
+    };
     let decoded = html_escape::decode_html_entities(input);
     let normalized = decoded.as_ref();
-    malformed_paragraph(normalized).is_some()
-        || has_tag_markup(normalized)
+    malformed_paragraph(normalized).is_some() || has_tag_markup(normalized)
 }
 
 fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
@@ -100,7 +121,10 @@ fn malformed_paragraph(input: &str) -> Option<String> {
                 }
             }
         }
-        let ch = input[cursor..].chars().next().expect("valid UTF-8 boundary");
+        let ch = input[cursor..]
+            .chars()
+            .next()
+            .expect("valid UTF-8 boundary");
         output.push(ch);
         cursor += ch.len_utf8();
     }
@@ -113,10 +137,15 @@ fn has_tag_markup(input: &str) -> bool {
     while index < bytes.len() {
         if bytes[index] == b'<' && index + 1 < bytes.len() {
             let next = bytes[index + 1];
-            if next.is_ascii_alphabetic() || next == b'/' && bytes.get(index + 2).is_some_and(u8::is_ascii_alphabetic) {
+            if next.is_ascii_alphabetic()
+                || next == b'/' && bytes.get(index + 2).is_some_and(u8::is_ascii_alphabetic)
+            {
                 return true;
             }
-            if bytes[index..].starts_with(b"<!--") || bytes[index..].starts_with(b"<!DOCTYPE") || bytes[index..].starts_with(b"<!doctype") {
+            if bytes[index..].starts_with(b"<!--")
+                || bytes[index..].starts_with(b"<!DOCTYPE")
+                || bytes[index..].starts_with(b"<!doctype")
+            {
                 return true;
             }
         }
@@ -143,23 +172,37 @@ fn strip_markup(input: &str, markdown: bool) -> String {
                 let closing = trimmed.starts_with('/');
                 let self_closing = trimmed.ends_with('/');
                 let tag_body = trimmed.trim_start_matches('/').trim_end_matches('/').trim();
-                let tag = tag_body.split(|ch: char| ch.is_whitespace() || ch == '/').next().unwrap_or("").to_ascii_lowercase();
+                let tag = tag_body
+                    .split(|ch: char| ch.is_whitespace() || ch == '/')
+                    .next()
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
                 let attrs = &tag_body[tag.len()..];
                 if tag == "script" || tag == "style" {
-                    if closing { ignored_depth = ignored_depth.saturating_sub(1); }
-                    else if !self_closing { ignored_depth += 1; }
+                    if closing {
+                        ignored_depth = ignored_depth.saturating_sub(1);
+                    } else if !self_closing {
+                        ignored_depth += 1;
+                    }
                 } else if ignored_depth == 0 {
                     if closing {
-                        if BLOCK_TAGS.contains(&tag.as_str()) || tag == "li" { output.push('\n'); }
-                        else if markdown && (tag == "b" || tag == "strong") { output.push_str("**"); }
-                        else if markdown && (tag == "i" || tag == "em") { output.push('*'); }
+                        if BLOCK_TAGS.contains(&tag.as_str()) || tag == "li" {
+                            output.push('\n');
+                        } else if markdown && (tag == "b" || tag == "strong") {
+                            output.push_str("**");
+                        } else if markdown && (tag == "i" || tag == "em") {
+                            output.push('*');
+                        }
                     } else if tag == "br" || BLOCK_TAGS.contains(&tag.as_str()) {
                         output.push('\n');
                     } else if tag == "li" {
                         output.push_str("\n- ");
                     } else if tag == "td" || tag == "th" {
                         let current = output.rsplit('\n').next().unwrap_or("");
-                        if !current.trim_matches(|ch| ch == ' ' || ch == '|' || ch == '\t').is_empty() {
+                        if !current
+                            .trim_matches(|ch| ch == ' ' || ch == '|' || ch == '\t')
+                            .is_empty()
+                        {
                             output.push_str(" | ");
                         }
                     } else if markdown && (tag == "b" || tag == "strong") {
@@ -167,15 +210,22 @@ fn strip_markup(input: &str, markdown: bool) -> String {
                     } else if markdown && (tag == "i" || tag == "em") {
                         output.push('*');
                     } else if tag == "img" {
-                        if let Some(alt) = attribute_value(attrs, "alt") { output.push_str(&alt); }
+                        if let Some(alt) = attribute_value(attrs, "alt") {
+                            output.push_str(&alt);
+                        }
                     }
                 }
                 cursor += end + 1;
                 continue;
             }
         }
-        let ch = input[cursor..].chars().next().expect("valid UTF-8 boundary");
-        if ignored_depth == 0 { output.push(ch); }
+        let ch = input[cursor..]
+            .chars()
+            .next()
+            .expect("valid UTF-8 boundary");
+        if ignored_depth == 0 {
+            output.push(ch);
+        }
         cursor += ch.len_utf8();
     }
     output.replace('\u{a0}', " ")
@@ -191,14 +241,23 @@ fn attribute_value(attrs: &str, wanted: &str) -> Option<String> {
         let end = rest[1..].find(first)?;
         Some(rest[1..end + 1].to_owned())
     } else {
-        Some(rest.split_whitespace().next()?.trim_end_matches('/').to_owned())
+        Some(
+            rest.split_whitespace()
+                .next()?
+                .trim_end_matches('/')
+                .to_owned(),
+        )
     }
 }
 
 fn normalize_lines(input: &str, markdown: bool) -> String {
     let mut cleaned = input.replace('\u{a0}', " ");
     if !markdown {
-        cleaned = cleaned.replace("**", "").replace("__", "").replace('*', "").replace('_', "");
+        cleaned = cleaned
+            .replace("**", "")
+            .replace("__", "")
+            .replace('*', "")
+            .replace('_', "");
     }
     let lines: Vec<String> = cleaned
         .lines()
@@ -213,7 +272,9 @@ fn normalize_lines(input: &str, markdown: bool) -> String {
     for ch in joined.chars() {
         if ch == '\n' {
             newline_count += 1;
-            if newline_count <= 2 { result.push(ch); }
+            if newline_count <= 2 {
+                result.push(ch);
+            }
         } else {
             newline_count = 0;
             result.push(ch);
@@ -224,13 +285,18 @@ fn normalize_lines(input: &str, markdown: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_to_markdown, clean_to_pure_text, contains_html_markup, normalize_question_text};
+    use super::{
+        clean_to_markdown, clean_to_pure_text, contains_html_markup, normalize_question_text,
+    };
     use serde_json::json;
 
     #[test]
     fn cleans_html_blocks_entities_and_inline_emphasis() {
         assert_eq!(
-            clean_to_markdown(Some("<p>Bonjour&nbsp;<strong>monde</strong></p><p>Deux</p>")).as_deref(),
+            clean_to_markdown(Some(
+                "<p>Bonjour&nbsp;<strong>monde</strong></p><p>Deux</p>"
+            ))
+            .as_deref(),
             Some("Bonjour **monde**\n\nDeux")
         );
         assert_eq!(
@@ -242,7 +308,10 @@ mod tests {
     #[test]
     fn ignores_script_and_style_and_preserves_image_alt() {
         assert_eq!(
-            clean_to_markdown(Some("<div>Avant<script>alert(1)</script><img alt='schéma'>Après</div>")).as_deref(),
+            clean_to_markdown(Some(
+                "<div>Avant<script>alert(1)</script><img alt='schéma'>Après</div>"
+            ))
+            .as_deref(),
             Some("AvantschémaAprès")
         );
     }
