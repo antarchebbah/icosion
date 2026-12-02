@@ -348,6 +348,6 @@ mod tests {
 
     #[test]
     fn missing_question_id_is_rejected_for_identity() {
-        assert!(question_identity(AUTHORITY, &Value::Null).is_err());
+        assert!(question_identity(AUTHORITY, &json!(null)).is_err());
     }
 }
