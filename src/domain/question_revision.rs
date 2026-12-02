@@ -194,7 +194,7 @@ fn clean_list(value: Option<&Value>) -> Vec<String> {
 
 fn scalar_text(value: &Value) -> Option<String> {
     match value {
-        Value::String(text) => Some(text.trim().to_owned()),
+        Value::String(text) => Some(text.replace('\\0', "").trim().to_owned()),
         Value::Number(number) => Some(number.to_string()),
         _ => None
     }
