@@ -100,9 +100,9 @@ pub struct SourceQuestion {
     pub case_position: Option<String>,
     #[serde(rename = "casContent", default)]
     pub case_content: Option<Value>,
-    #[serde(rename = "masterId", default)]
+    #[serde(rename = "masterId", alias = "masterID", default)]
     pub master_id: Option<Value>,
-    #[serde(rename = "Cas", default)]
+    #[serde(rename = "Cas", alias = "cas", alias = "clinicalCaseSourceKey", alias = "clinical_case_source_key", default)]
     pub case_id: Option<Value>,
     #[serde(rename = "isMasterCase", default)]
     pub is_master_case: Option<bool>,
@@ -167,7 +167,7 @@ impl ResponseType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CasePosition {
     pub position: u32,
-    pub total: u32,
+    pub total: Option<u32>,
 }
 
 impl SourceQuestion {
@@ -203,11 +203,41 @@ impl SourceQuestion {
     }
 
     pub fn parsed_case_position(&self) -> Option<CasePosition> {
-        let raw = self.case_position.as_deref()?;
-        let (position, total) = raw.split_once('/')?;
-        let position = position.trim().parse::<u32>().ok()?;
-        let total = total.trim().parse::<u32>().ok()?;
-        (position > 0 && total > 0 && position <= total).then_some(CasePosition { position, total })
+        let raw = self.case_position.as_deref()?.trim();
+        if raw.is_empty() {
+            return None;
+        }
+        let bytes = raw.as_bytes();
+        for start in 0..bytes.len() {
+            if !bytes[start].is_ascii_digit() {
+                continue;
+            }
+            let mut cursor = start;
+            while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
+                cursor += 1;
+            }
+            let position = raw[start..cursor].parse::<u32>().ok()?;
+            let mut separator = cursor;
+            while separator < bytes.len() && bytes[separator].is_ascii_whitespace() {
+                separator += 1;
+            }
+            if separator < bytes.len() && bytes[separator] == b'/' {
+                separator += 1;
+                while separator < bytes.len() && bytes[separator].is_ascii_whitespace() {
+                    separator += 1;
+                }
+                let total_start = separator;
+                while separator < bytes.len() && bytes[separator].is_ascii_digit() {
+                    separator += 1;
+                }
+                if separator > total_start {
+                    let total = raw[total_start..separator].parse::<u32>().ok()?;
+                    return Some(CasePosition { position, total: Some(total) });
+                }
+            }
+        }
+        let position = raw.parse::<u32>().ok()?;
+        Some(CasePosition { position, total: None })
     }
 }
 
@@ -217,12 +247,13 @@ impl SourceSnapshot {
     pub fn parse(json: &str) -> Result<Self, String> {
         let value: Value =
             serde_json::from_str(json).map_err(|error| format!("invalid source JSON: {error}"))?;
-        let collections = value
-            .as_array()
-            .ok_or_else(|| "source root must be an array of quiz collections".to_owned())?;
+        let collections = match value {
+            Value::Array(collections) => collections,
+            _ => return Err("source root must be an array of quiz collections".to_owned()),
+        };
         let mut parsed = Vec::with_capacity(collections.len());
-        for (index, collection) in collections.iter().enumerate() {
-            let item: SourceCollection = serde_json::from_value(collection.clone())
+        for (index, collection) in collections.into_iter().enumerate() {
+            let item: SourceCollection = serde_json::from_value(collection)
                 .map_err(|error| format!("invalid quiz collection at index {index}: {error}"))?;
             parsed.push(item);
         }
@@ -416,7 +447,7 @@ mod tests {
             question.parsed_case_position(),
             Some(CasePosition {
                 position: 3,
-                total: 5
+                total: Some(5)
             })
         );
         assert!(
@@ -447,6 +478,37 @@ mod tests {
         let question = &parsed.collections[0].data.questions[0];
         assert_eq!(question.clinical_case_source_id(), None);
         assert!(!question.is_clinical_case_member());
+    }
+
+
+    #[test]
+    fn clinical_case_aliases_and_case_order_match_python() {
+        let source = json!([{
+            "id": "collection", "name": "Test",
+            "data": {"questions": [
+                {"id":"1", "masterID":"master-alias", "Cas":"case-other", "casClinik":"Q 3 / 5"},
+                {"id":"2", "clinicalCaseSourceKey":"case-alias", "casClinik":"3"},
+                {"id":"3", "clinical_case_source_key":"snake-alias", "casClinik":"Question 2/4"}
+            ]}
+        }]);
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        let questions = &parsed.collections[0].data.questions;
+        assert_eq!(questions[0].clinical_case_source_id(), Some(&json!("master-alias")));
+        assert_eq!(questions[1].clinical_case_source_id(), Some(&json!("case-alias")));
+        assert_eq!(questions[2].clinical_case_source_id(), Some(&json!("snake-alias")));
+        assert_eq!(questions[0].parsed_case_position(), Some(CasePosition { position: 3, total: Some(5) }));
+        assert_eq!(questions[1].parsed_case_position(), Some(CasePosition { position: 3, total: None }));
+        assert_eq!(questions[2].parsed_case_position(), Some(CasePosition { position: 2, total: Some(4) }));
+    }
+
+    #[test]
+    fn case_identity_skips_blank_master_id_and_uses_cas() {
+        let source = json!([{
+            "id":"collection", "name":"Test",
+            "data":{"questions":[{"id":"1","masterId":" ","Cas":"valid-case"}]}
+        }]);
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        assert_eq!(parsed.collections[0].data.questions[0].clinical_case_source_id(), Some(&json!("valid-case")));
     }
 
     #[test]
