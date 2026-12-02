@@ -129,7 +129,7 @@ fn value_string(value: &Value) -> Option<String> {
 pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
     let local = row.get("suggestionsLocal").filter(|value| {
         !value.is_null() && **value != Value::Bool(false)
-            && !matches!(**value, Value::Array(items) if items.is_empty())
+            && !matches!(*value, Value::Array(items) if items.is_empty())
     });
     let suggestions = local.or_else(|| row.get("suggestions"));
 
