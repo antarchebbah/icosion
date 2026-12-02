@@ -93,6 +93,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn validates_source_suggestions_after_normalization() {
+        let row = serde_json::json!({
+            "responseType": "QCS",
+            "suggestionsLocal": [],
+            "suggestions": [
+                {"id":"A","text":"Option A","isCorrect":1},
+                {"id":"B","text":"Option B","isCorrect":0}
+            ]
+        });
+        assert!(validate_question(&row).is_empty());
+    }
+
+    #[test]
+    fn rejects_multiple_correct_source_suggestions_for_single_choice() {
+        let row = serde_json::json!({
+            "type": "SBA",
+            "suggestions": [
+                {"id":"A","text":"Option A","isCorrect":true},
+                {"id":"B","text":"Option B","isCorrect":true}
+            ]
+        });
+        assert!(validate_question(&row).iter().any(|issue| {
+            issue.code == "incorrect_correct_option_count"
+        }));
+    }
+
+    #[test]
     fn maps_source_response_codes() {
         assert_eq!(ResponseType::parse("QCM"), Some(ResponseType::Mcq));
         assert_eq!(ResponseType::parse("QCS"), Some(ResponseType::Scq));
