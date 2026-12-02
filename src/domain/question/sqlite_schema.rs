@@ -19,12 +19,12 @@ pub async fn initialize_content_schema(
     let mut transaction = connection.begin().await?;
 
     for statement in CREATE_TABLES_SQL.iter().chain(CREATE_INDEXES_SQL.iter()) {
-        sqlx::query(statement).execute(&mut *transaction).await?;
+        sqlx::query(*statement).execute(&mut *transaction).await?;
     }
 
     transaction.commit().await?;
 
-    sqlx::query(&format!("PRAGMA user_version = {CONTENT_SCHEMA_VERSION}"))
+    sqlx::query(sqlx::AssertSqlSafe(format!("PRAGMA user_version = {CONTENT_SCHEMA_VERSION}")))
         .execute(&mut *connection)
         .await?;
 
