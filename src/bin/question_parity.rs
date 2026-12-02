@@ -46,10 +46,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 fn parse_position(value: &str) -> Option<(u32, Option<u32>)> {
     let compact = value.trim();
-    if let Some((position,total)) = compact.split_once("/") {
-        let position = position.trim().parse().ok()?;
-        let total = total.trim().parse().ok()?;
-        return Some((position,Some(total)));
+    if compact.is_empty() { return None; }
+    if compact.bytes().all(|byte| byte.is_ascii_digit()) {
+        return compact.parse().ok().map(|position| (position, None));
     }
-    compact.parse().ok().map(|position| (position,None))
+    let bytes = compact.as_bytes();
+    let start = bytes.iter().position(u8::is_ascii_digit)?;
+    let end = bytes[start..].iter().position(|byte| !byte.is_ascii_digit()).map(|offset| start + offset).unwrap_or(bytes.len());
+    let position = compact[start..end].parse().ok()?;
+    let rest = compact[end..].trim_start();
+    let total = if let Some(after_slash) = rest.strip_prefix('/') {
+        let digits = after_slash.trim_start();
+        let length = digits.bytes().take_while(u8::is_ascii_digit).count();
+        if length == 0 { return None; }
+        Some(digits[..length].parse().ok()?)
+    } else { None };
+    if total.is_some() { Some((position, total)) } else { None }
 }
