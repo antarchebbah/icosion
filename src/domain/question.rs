@@ -118,11 +118,15 @@ pub struct SourceQuestion {
     pub extra: BTreeMap<String, Value>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ResponseType {
+    #[serde(rename = "scq")]
     SingleCorrect,
+    #[serde(rename = "mcq")]
     MultipleCorrect,
+    #[serde(rename = "combination")]
     Combination,
+    #[serde(rename = "saq")]
     ShortAnswer,
 }
 
@@ -494,6 +498,71 @@ mod tests {
             question.extra.get("qrocModelAnswer"),
             Some(&json!("Preserved"))
         );
+    }
+
+    #[test]
+    fn canonical_question_enforces_closed_response_contract() {
+        use super::{CanonicalOption, CanonicalQuestion};
+        let valid = CanonicalQuestion {
+            source_key: "question-1".into(),
+            revision_hash: "a".repeat(64),
+            text: "Choose the diagnosis".into(),
+            response_type: ResponseType::SingleCorrect,
+            language: Some("fr".into()),
+            original_language: None,
+            content_language: None,
+            hint: None,
+            difficulty: None,
+            clinical_case_source_key: None,
+            case_position: None,
+            source_order_label: None,
+            options: vec![
+                CanonicalOption { label: "A".into(), text: "Correct".into(), is_correct: true, order_index: 0 },
+                CanonicalOption { label: "B".into(), text: "Incorrect".into(), is_correct: false, order_index: 1 },
+            ],
+            combination_choices: vec![],
+            short_answer: None,
+            translations: vec![],
+            explanations: vec![],
+            source_memberships: vec![],
+            category_source_key: "category-1".into(),
+            subcategory_source_key: "subcategory-1".into(),
+        };
+        assert!(valid.validate().is_ok());
+        let serialized = serde_json::to_value(valid).unwrap();
+        assert_eq!(serialized["response_type"], "scq");
+
+        let mut invalid = serde_json::from_value::<CanonicalQuestion>(serialized).unwrap();
+        invalid.options[1].is_correct = true;
+        assert!(invalid.validate().unwrap_err().contains("exactly one correct"));
+    }
+
+    #[test]
+    fn normalized_qroc_requires_self_grading_and_no_choice_options() {
+        use super::{CanonicalQuestion, CanonicalShortAnswer};
+        let question = CanonicalQuestion {
+            source_key: "qroc-1".into(),
+            revision_hash: "b".repeat(64),
+            text: "Explain the diagnosis".into(),
+            response_type: ResponseType::ShortAnswer,
+            language: Some("fr".into()),
+            original_language: None,
+            content_language: None,
+            hint: None,
+            difficulty: None,
+            clinical_case_source_key: None,
+            case_position: None,
+            source_order_label: None,
+            options: vec![],
+            combination_choices: vec![],
+            short_answer: Some(CanonicalShortAnswer { model_answer: None, key_points: vec![], grading_criteria: None, self_graded: true }),
+            translations: vec![],
+            explanations: vec![],
+            source_memberships: vec![],
+            category_source_key: "category-1".into(),
+            subcategory_source_key: "subcategory-1".into(),
+        };
+        assert!(question.validate().is_ok());
     }
 
     #[test]
