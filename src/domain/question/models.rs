@@ -12,6 +12,7 @@ pub struct ImportedQuestion {
 pub struct InputFileSummary {
     pub source_path: String,
     pub row_count: usize,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
