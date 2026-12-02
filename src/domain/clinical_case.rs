@@ -47,9 +47,9 @@ pub fn aggregate_clinical_cases(
             .collect();
         vignettes.sort_by(|a, b| (b.len(), b).cmp(&(a.len(), a)));
         let vignette_text = vignettes.into_iter().next();
-        let language = members.iter().find_map(|row| {
-            first_text(row, &["contentLanguage", "language", "originalLanguage"])
-        });
+        let language = members
+            .iter()
+            .find_map(|row| first_text(row, &["contentLanguage", "language", "originalLanguage"]));
         let declared_questions_count = members.iter().find_map(|row| {
             let label = first_text(row, &["casClinik"])?;
             parse_case_total(&label)
@@ -115,7 +115,10 @@ fn parse_case_total(label: &str) -> Option<u32> {
             end += 1;
         }
         if end > start {
-            return label[start..end].parse::<u32>().ok().filter(|value| *value > 0);
+            return label[start..end]
+                .parse::<u32>()
+                .ok()
+                .filter(|value| *value > 0);
         }
     }
     None
@@ -133,10 +136,7 @@ mod tests {
             json!({"id":"1","type":"QCM","caseTitle":"Explicit case","casContent":"Short vignette","casClinik":"1/3","language":"fr"}),
             json!({"id":"2","type":"QCM","casContent":"A longer shared clinical vignette","casClinik":"2/3","language":"fr"}),
         ];
-        let memberships = BTreeMap::from([
-            (0, "case-key".to_owned()),
-            (1, "case-key".to_owned()),
-        ]);
+        let memberships = BTreeMap::from([(0, "case-key".to_owned()), (1, "case-key".to_owned())]);
         let cases = aggregate_clinical_cases(&rows, &memberships).unwrap();
         let case = &cases["case-key"];
         assert_eq!(case.title, "Explicit case");
