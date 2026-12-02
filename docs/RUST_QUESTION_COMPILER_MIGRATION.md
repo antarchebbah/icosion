@@ -118,3 +118,27 @@ Validation status: repository writes are committed, but this environment has
 not run a Windows Cargo build. Run `cargo fmt --all -- --check`,
 `cargo test`, and `cargo clippy --all-targets --all-features -- -D warnings`
 locally before treating this phase as verified.
+
+## Phase 4: canonical validation consumes normalized source options
+
+Question validation now calls the shared normalizer instead of independently
+reading only `options/answers/choices`. This ensures validation sees the same
+source option representation that the compiler will later persist:
+
+- `suggestionsLocal`, falling back when it is empty;
+- `suggestions`;
+- canonical `options`, `answers`, and `choices` arrays;
+- text aliases `text`, `label`, `value`, and `content`;
+- correctness aliases `isCorrect`, `is_correct`, and `correct`.
+
+Added regression coverage for source suggestion fallback and canonical option
+arrays. This closes a validation/normalization mismatch discovered during
+review: a question could previously normalize from `suggestions` but be
+rejected by validation because that validator only inspected a different set
+of fields.
+
+The Rust SQLite schema currently defines the v10 learner contract (29 tables)
+and schema verification, but there is not yet a complete Rust row writer,
+taxonomy/case/exam compiler, manifest writer, or Python parity gate. Do not
+treat the Rust generator as a replacement for the Python production builder
+until those phases are implemented and the full Algiers pack passes parity.
