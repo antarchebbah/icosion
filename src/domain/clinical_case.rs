@@ -77,7 +77,7 @@ fn raw_case_key(row: &Value) -> Option<String> {
         .iter()
         .find_map(|key| row.get(*key).and_then(|value| {
             let text = match value {
-                Value::String(text) => text.replace('\\0', "").trim().to_owned(),
+                Value::String(text) => text.replace('\0', "").trim().to_owned(),
                 Value::Number(number) => number.to_string(),
                 _ => return None,
             };
@@ -98,7 +98,7 @@ fn vignette(row: &Value) -> Option<String> {
 }
 
 fn content_shaped_key(value: &str) -> bool {
-    contains_html_markup(Some(value)) || value.contains('\\n') || value.chars().count() > 256
+    contains_html_markup(Some(value)) || value.contains('\n') || value.chars().count() > 256
 }
 
 /// Resolve question-source-key -> canonical clinical-case UUID using only
