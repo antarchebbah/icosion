@@ -354,8 +354,8 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
         lines.push(line);
     }
     let joined = lines.join("\n");
-    let repeated = Regex::new(r"\n{3,}").ok()?;
-    Some(repeated.replace_all(&joined, "\n\n").trim().to_owned())
+    let repeated = Regex::new(r"\n{2,}").ok()?;
+    Some(repeated.replace_all(&joined, "\n").trim().to_owned())
 }
 
 #[cfg(test)]
