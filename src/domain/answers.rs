@@ -145,7 +145,8 @@ fn option_label(value: Option<&Value>, index: usize) -> String {
 }
 
 fn truthy(value: &Value) -> bool {
-    matches!(value, Value::Bool(true) | Value::Number(_))
+    matches!(value, Value::Bool(true))
+        || matches!(value, Value::Number(number) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
         || matches!(value, Value::String(text) if text == "true" || text == "True" || text == "1")
 }
 
@@ -217,7 +218,10 @@ fn quarantine_reason(
         Some(ResponseType::Combination) => {
             if combination_choices.len() < 2 { return Some("combination question with fewer than two choices".into()); }
             let correct_combination: String = correct.iter().cloned().collect();
-            if combination_choices.iter().filter(|choice| **choice == correct_combination).count() != 1 {
+            if combination_choices
+                .iter()
+                .filter(|choice| choice.as_str() == correct_combination)
+                .count() != 1 {
                 return Some("combination question without exactly one correct choice".into());
             }
             None
