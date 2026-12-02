@@ -63,3 +63,21 @@ cargo clippy --all-targets --all-features -- -D warnings
 
 Do not remove or bypass the Python production build until the parity harness
 passes on the complete Algiers corpus.
+
+## Phase 2 progress: SQLite schema installation
+
+The Rust branch now contains:
+
+- `domain/question/schema.rs`: the 29-table SQLite content schema and
+  33 indexes from the Python v10 snapshot builder, plus schema/parser/manifest
+  version constants.
+- `domain/question/sqlite_schema.rs`: transactional schema installation,
+  SQLite `user_version` stamping, required-table checks, integrity checking,
+  and foreign-key validation.
+- In-memory SQLite tests for successful initialization and rejection of a
+  second non-idempotent initialization.
+
+The schema installer is infrastructure only. It does not yet normalize or
+insert questions, create the manifest, or produce a publishable snapshot.
+Those steps remain blocked on porting the Python normalization and row mapping
+contract so the Rust writer cannot silently drop source fields.
