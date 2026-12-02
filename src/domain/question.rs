@@ -285,13 +285,21 @@ mod tests {
         let mut types = HashMap::<String, usize>::new();
         let mut languages = HashMap::<String, usize>::new();
         let mut occurrences = HashMap::<String, Vec<String>>::new();
+        let mut canonical_ids = HashMap::<String, String>::new();
         let mut case_members = 0usize;
 
         for (collection, _, question) in parsed.question_occurrences() {
             *types.entry(question.source_type.clone().unwrap_or_default()).or_default() += 1;
             *languages.entry(question.language.clone().unwrap_or_default()).or_default() += 1;
+            let raw_id = question.id.to_string().trim_matches('"').to_owned();
+            let canonical_id = question_identity(AUTHORITY, &question.id)
+                .expect("canonical question identity")
+                .to_string();
+            if let Some(previous) = canonical_ids.insert(raw_id.clone(), canonical_id.clone()) {
+                assert_eq!(previous, canonical_id, "identity mismatch for duplicate {raw_id}");
+            }
             occurrences
-                .entry(question.id.to_string().trim_matches('"').to_owned())
+                .entry(raw_id)
                 .or_default()
                 .push(collection.id.to_string().trim_matches('"').to_owned());
             if question.is_clinical_case_member() {
@@ -305,6 +313,7 @@ mod tests {
         assert_eq!(types.get("QROC"), Some(&258));
         assert_eq!(languages.get("fr"), Some(&4_170));
         assert_eq!(case_members, 875);
+        assert_eq!(canonical_ids.len(), 4_165);
 
         let duplicate_ids: Vec<_> = occurrences
             .iter()
