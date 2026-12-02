@@ -81,3 +81,21 @@ The schema installer is infrastructure only. It does not yet normalize or
 insert questions, create the manifest, or produce a publishable snapshot.
 Those steps remain blocked on porting the Python normalization and row mapping
 contract so the Rust writer cannot silently drop source fields.
+
+## Phase 3 progress: source normalization
+
+Added `domain/question/normalize.rs` as a first Rust port of the Python
+`question_helpers.py` source-normalization primitives:
+
+- canonical response-type aliases, without guessing unsupported/missing types;
+- source quiz envelope expansion and source-bundle metadata propagation;
+- option extraction from `suggestionsLocal`, `suggestions`, or A-J fields;
+- correct-option extraction and combination-letter normalization;
+- HTML entity decoding and conservative HTML-to-Markdown/plain-text cleanup.
+
+The module includes focused unit tests. This is not yet a full parity claim:
+the Python HTML parser handles more markup edge cases, and the compiler still
+needs the complete normalization pipeline, taxonomy resolution, clinical-case
+grouping, exam occurrence parsing, SQL row mapping, manifest, and quality report.
+The Algiers two-file import must remain ordered and use the explicit
+`later-input-wins` policy.
