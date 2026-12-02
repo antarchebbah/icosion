@@ -21,7 +21,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let response_type = question.get("type").and_then(Value::as_str).and_then(ResponseType::from_source).map(|kind| kind.as_code());
             let case_key = ["masterId","masterID","clinicalCaseSourceKey","clinical_case_source_key","Cas","cas"].iter().find_map(|key| question.get(*key).and_then(|v| match v { Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_owned()), Value::Number(n) => Some(n.to_string()), _ => None }));
             let position = question.get("casClinik").and_then(Value::as_str).and_then(parse_position).map(|(position,total)| json!({"position":position,"total":total}));
-            let answer = normalize_answer_contract(question);
+            let mut answer = serde_json::to_value(normalize_answer_contract(question))?;
+            if let Some(fields) = answer.as_object_mut() { fields.remove("quarantine_reason"); }
             rows.push(json!({
                 "questionSourceKey": source_key,
                 "externalQuestionId": external_id,
