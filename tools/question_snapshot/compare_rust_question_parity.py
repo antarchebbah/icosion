@@ -57,7 +57,8 @@ def python_projection(decoded):
                 "responseType": normalize_response_type(q.get("type")),
                 "language": q.get("language"),
                 "clinicalCaseSourceKey": str(raw_case).strip() if raw_case is not None else None,
-                "casePosition": parse_position(q.get("casClinik")),\n                "answerContract": python_answer_contract(q)
+                "casePosition": parse_position(q.get("casClinik")),
+                "answerContract": python_answer_contract(q)
             })
     return {"totalOccurrences":len(rows),"rows":rows}
 
