@@ -104,7 +104,11 @@ pub struct SourceQuestion {
     pub master_id: Option<Value>,
     #[serde(rename = "Cas", alias = "cas", default)]
     pub case_id: Option<Value>,
-    #[serde(rename = "clinicalCaseSourceKey", alias = "clinical_case_source_key", default)]
+    #[serde(
+        rename = "clinicalCaseSourceKey",
+        alias = "clinical_case_source_key",
+        default
+    )]
     pub clinical_case_source_key: Option<Value>,
     #[serde(rename = "isMasterCase", default)]
     pub is_master_case: Option<bool>,
@@ -189,7 +193,11 @@ impl SourceQuestion {
         self.master_id
             .as_ref()
             .filter(|value| non_blank(value))
-            .or_else(|| self.clinical_case_source_key.as_ref().filter(|value| non_blank(value)))
+            .or_else(|| {
+                self.clinical_case_source_key
+                    .as_ref()
+                    .filter(|value| non_blank(value))
+            })
             .or_else(|| self.case_id.as_ref().filter(|value| non_blank(value)))
     }
 
@@ -235,12 +243,18 @@ impl SourceQuestion {
                 }
                 if separator > total_start {
                     let total = raw[total_start..separator].parse::<u32>().ok()?;
-                    return Some(CasePosition { position, total: Some(total) });
+                    return Some(CasePosition {
+                        position,
+                        total: Some(total),
+                    });
                 }
             }
         }
         let position = raw.parse::<u32>().ok()?;
-        Some(CasePosition { position, total: None })
+        Some(CasePosition {
+            position,
+            total: None,
+        })
     }
 }
 
@@ -483,7 +497,6 @@ mod tests {
         assert!(!question.is_clinical_case_member());
     }
 
-
     #[test]
     fn clinical_case_aliases_and_case_order_match_python() {
         let source = json!([{
@@ -496,12 +509,39 @@ mod tests {
         }]);
         let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
         let questions = &parsed.collections[0].data.questions;
-        assert_eq!(questions[0].clinical_case_source_id(), Some(&json!("master-alias")));
-        assert_eq!(questions[1].clinical_case_source_id(), Some(&json!("case-alias")));
-        assert_eq!(questions[2].clinical_case_source_id(), Some(&json!("snake-alias")));
-        assert_eq!(questions[0].parsed_case_position(), Some(CasePosition { position: 3, total: Some(5) }));
-        assert_eq!(questions[1].parsed_case_position(), Some(CasePosition { position: 3, total: None }));
-        assert_eq!(questions[2].parsed_case_position(), Some(CasePosition { position: 2, total: Some(4) }));
+        assert_eq!(
+            questions[0].clinical_case_source_id(),
+            Some(&json!("master-alias"))
+        );
+        assert_eq!(
+            questions[1].clinical_case_source_id(),
+            Some(&json!("case-alias"))
+        );
+        assert_eq!(
+            questions[2].clinical_case_source_id(),
+            Some(&json!("snake-alias"))
+        );
+        assert_eq!(
+            questions[0].parsed_case_position(),
+            Some(CasePosition {
+                position: 3,
+                total: Some(5)
+            })
+        );
+        assert_eq!(
+            questions[1].parsed_case_position(),
+            Some(CasePosition {
+                position: 3,
+                total: None
+            })
+        );
+        assert_eq!(
+            questions[2].parsed_case_position(),
+            Some(CasePosition {
+                position: 2,
+                total: Some(4)
+            })
+        );
     }
 
     #[test]
@@ -511,7 +551,10 @@ mod tests {
             "data":{"questions":[{"id":"1","masterId":" ","Cas":"valid-case"}]}
         }]);
         let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
-        assert_eq!(parsed.collections[0].data.questions[0].clinical_case_source_id(), Some(&json!("valid-case")));
+        assert_eq!(
+            parsed.collections[0].data.questions[0].clinical_case_source_id(),
+            Some(&json!("valid-case"))
+        );
     }
 
     #[test]
