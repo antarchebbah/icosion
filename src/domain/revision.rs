@@ -75,13 +75,8 @@ mod tests {
     #[test]
     fn clinical_case_hash_matches_python_golden_value() {
         assert_eq!(
-            clinical_case_revision_hash(
-                "Test case",
-                Some("Patient naïve"),
-                Some("fr"),
-                None,
-            )
-            .unwrap(),
+            clinical_case_revision_hash("Test case", Some("Patient naïve"), Some("fr"), None,)
+                .unwrap(),
             "cb3b67cd54335cd2d66faf1d60fce17f8905a630bd864fe7e91d444f7e532b80"
         );
     }
