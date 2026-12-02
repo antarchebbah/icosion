@@ -127,9 +127,11 @@ fn value_string(value: &Value) -> Option<String> {
 }
 
 pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
-    let suggestions = row.get("suggestionsLocal")
-        .filter(|value| !value.is_null() && **value != Value::Bool(false))
-        .or_else(|| row.get("suggestions"));
+    let local = row.get("suggestionsLocal").filter(|value| {
+        !value.is_null() && **value != Value::Bool(false)
+            && !matches!(value, Value::Array(items) if items.is_empty())
+    });
+    let suggestions = local.or_else(|| row.get("suggestions"));
 
     if let Some(items) = suggestions.and_then(Value::as_array) {
         return items.iter().take(LETTERS.len()).enumerate().filter_map(|(index, item)| {
@@ -239,13 +241,25 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     let text = lists.replace_all(&without_ignored, "\n- ");
     let text = breaks.replace_all(&text, "\n");
     let emphasis = if markdown {
-        text.into_owned()
+        let bold_open = Regex::new(r"(?i)<(?:b|strong)\b[^>]*>").ok()?;
+        let bold_close = Regex::new(r"(?i)</(?:b|strong)\s*>").ok()?;
+        let italic_open = Regex::new(r"(?i)<(?:i|em)\b[^>]*>").ok()?;
+        let italic_close = Regex::new(r"(?i)</(?:i|em)\s*>").ok()?;
+        let value = bold_open.replace_all(&text, "**");
+        let value = bold_close.replace_all(&value, "**");
+        let value = italic_open.replace_all(&value, "*");
+        italic_close.replace_all(&value, "*").into_owned()
     } else {
         Regex::new(r"(?is)</?(?:b|strong|i|em)\b[^>]*>").ok()?.replace_all(&text, "").into_owned()
     };
     let tags = Regex::new(r"</?[a-zA-Z][^>]*>|<!--(?s:.*?)-->").ok()?;
     let text = tags.replace_all(&emphasis, "");
     let text = text.replace("&nbsp;", " ").replace('\u{a0}', " ");
+    let text = if markdown {
+        text.into_owned()
+    } else {
+        Regex::new(r"\*\*|__|\*|_").ok()?.replace_all(&text, "").into_owned()
+    };
     let mut lines = Vec::new();
     for line in text.lines() {
         let line = Regex::new(r"[ \t]+").ok()?.replace_all(line, " ");
