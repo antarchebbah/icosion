@@ -517,8 +517,18 @@ mod tests {
             case_position: None,
             source_order_label: None,
             options: vec![
-                CanonicalOption { label: "A".into(), text: "Correct".into(), is_correct: true, order_index: 0 },
-                CanonicalOption { label: "B".into(), text: "Incorrect".into(), is_correct: false, order_index: 1 },
+                CanonicalOption {
+                    label: "A".into(),
+                    text: "Correct".into(),
+                    is_correct: true,
+                    order_index: 0,
+                },
+                CanonicalOption {
+                    label: "B".into(),
+                    text: "Incorrect".into(),
+                    is_correct: false,
+                    order_index: 1,
+                },
             ],
             combination_choices: vec![],
             short_answer: None,
@@ -534,7 +544,12 @@ mod tests {
 
         let mut invalid = serde_json::from_value::<CanonicalQuestion>(serialized).unwrap();
         invalid.options[1].is_correct = true;
-        assert!(invalid.validate().unwrap_err().contains("exactly one correct"));
+        assert!(
+            invalid
+                .validate()
+                .unwrap_err()
+                .contains("exactly one correct")
+        );
     }
 
     #[test]
@@ -555,7 +570,12 @@ mod tests {
             source_order_label: None,
             options: vec![],
             combination_choices: vec![],
-            short_answer: Some(CanonicalShortAnswer { model_answer: None, key_points: vec![], grading_criteria: None, self_graded: true }),
+            short_answer: Some(CanonicalShortAnswer {
+                model_answer: None,
+                key_points: vec![],
+                grading_criteria: None,
+                self_graded: true,
+            }),
             translations: vec![],
             explanations: vec![],
             source_memberships: vec![],
@@ -570,7 +590,6 @@ mod tests {
         assert!(question_identity(AUTHORITY, &json!(null)).is_err());
     }
 }
-
 
 /// Canonical, database-independent content entities. These types mirror the
 /// published content contract, not SQLite row IDs. A later persistence adapter
@@ -703,19 +722,26 @@ impl CanonicalQuestion {
         match self.response_type {
             ResponseType::SingleCorrect => {
                 if self.options.len() < 2
-                    || self.options.iter().filter(|option| option.is_correct).count() != 1
+                    || self
+                        .options
+                        .iter()
+                        .filter(|option| option.is_correct)
+                        .count()
+                        != 1
                 {
-                    return Err("SCQ requires at least two options and exactly one correct option".into());
+                    return Err(
+                        "SCQ requires at least two options and exactly one correct option".into(),
+                    );
                 }
                 if !self.combination_choices.is_empty() || self.short_answer.is_some() {
                     return Err("SCQ cannot contain combination or short-answer payloads".into());
                 }
             }
             ResponseType::MultipleCorrect => {
-                if self.options.len() < 2
-                    || !self.options.iter().any(|option| option.is_correct)
-                {
-                    return Err("MCQ requires at least two options and at least one correct option".into());
+                if self.options.len() < 2 || !self.options.iter().any(|option| option.is_correct) {
+                    return Err(
+                        "MCQ requires at least two options and at least one correct option".into(),
+                    );
                 }
                 if !self.combination_choices.is_empty() || self.short_answer.is_some() {
                     return Err("MCQ cannot contain combination or short-answer payloads".into());
@@ -723,18 +749,31 @@ impl CanonicalQuestion {
             }
             ResponseType::Combination => {
                 if self.combination_choices.len() < 2
-                    || self.combination_choices.iter().filter(|choice| choice.is_correct).count() != 1
+                    || self
+                        .combination_choices
+                        .iter()
+                        .filter(|choice| choice.is_correct)
+                        .count()
+                        != 1
                 {
-                    return Err("combination requires at least two choices and exactly one correct choice".into());
+                    return Err(
+                        "combination requires at least two choices and exactly one correct choice"
+                            .into(),
+                    );
                 }
                 if !self.options.is_empty() || self.short_answer.is_some() {
-                    return Err("combination cannot contain MCQ options or short-answer payloads".into());
+                    return Err(
+                        "combination cannot contain MCQ options or short-answer payloads".into(),
+                    );
                 }
             }
             ResponseType::ShortAnswer => {
                 if !self.options.is_empty()
                     || !self.combination_choices.is_empty()
-                    || self.short_answer.as_ref().is_none_or(|answer| !answer.self_graded)
+                    || self
+                        .short_answer
+                        .as_ref()
+                        .is_none_or(|answer| !answer.self_graded)
                 {
                     return Err("SAQ must be self-graded and cannot contain choice options".into());
                 }
@@ -745,7 +784,9 @@ impl CanonicalQuestion {
                 || link.target_language.trim().is_empty()
                 || link.relationship_source.trim().is_empty()
             {
-                return Err("translation links require explicit target, language, and source".into());
+                return Err(
+                    "translation links require explicit target, language, and source".into(),
+                );
             }
         }
         Ok(())
