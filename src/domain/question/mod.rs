@@ -3,3 +3,5 @@ pub mod identity;
 pub mod importer;
 pub mod models;
 pub mod validation;
+
+pub mod schema;
