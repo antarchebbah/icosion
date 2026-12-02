@@ -1,0 +1,436 @@
+{
+  "formatVersion": 1,
+  "generatedAt": "2026-08-02T18:36:33.886763Z",
+  "buildStatus": "passed",
+  "inputFile": "C:\\Users\\antar\\Documents\\GitHub\\icosion\\tools\\question_snapshot\\data\\algiers\\algiers_quizzes1.json",
+  "outputDatabase": "C:\\Users\\antar\\Documents\\GitHub\\icosion\\icosionapp\\assets\\database\\questions.db",
+  "explanationProfile": "without-all-explanation",
+  "summary": {
+    "sourceRows": 64650,
+    "duplicateRows": 7752,
+    "quarantinedRows": 179,
+    "contentVersion": 0,
+    "categories": 49,
+    "subcategories": 1085,
+    "clinicalCases": 2270,
+    "questions": 56719,
+    "options": 257986,
+    "choices": 35052,
+    "saqAnswers": 0,
+    "tags": 142161,
+    "examOccurrences": 61417,
+    "media": 292
+  },
+  "observations": {
+    "Duplicate source memberships deduplicated": 7752,
+    "Multi-source durable questions": 70,
+    "Clinical cases lacking one or more response formats": 2270
+  },
+  "quarantines": {
+    "MCQ without any correct option": 19,
+    "clinical case cascade from invalid child (MCQ without any correct option)": 13,
+    "choice question with fewer than two options": 2,
+    "combination question with fewer than two choices": 32,
+    "combination question without exactly one correct choice": 29,
+    "clinical case cascade from invalid child (duplicate option labels)": 13,
+    "duplicate option labels": 3,
+    "clinical case cascade from invalid child (combination question without exactly one correct choice)": 26,
+    "empty question text": 2,
+    "missing canonical exam source occurrence": 12,
+    "clinical case declared question count mismatch (declared 6, found 5)": 5,
+    "clinical case cascade from invalid child (empty question text)": 4,
+    "clinical case cascade from invalid child (missing canonical exam source occurrence)": 2,
+    "clinical case declared question count mismatch (declared 5, found 2)": 2,
+    "clinical case declared question count mismatch (declared 10, found 9)": 9,
+    "clinical case cascade from invalid child (combination question with fewer than two choices)": 6
+  },
+  "transformations": {
+    "Question HTML converted to structured text": 1066,
+    "SCQ with multiple answer keys reclassified as MCQ": 25,
+    "Non-SAQ accepted-answer metadata ignored": 2,
+    "Valid category-level content mapped to General subcategory": 2,
+    "Question latest year aligned to normalized occurrences": 1
+  },
+  "representativeSamples": {
+    "quarantines:MCQ without any correct option": [
+      "Row 61 (ID: 130148)",
+      "Row 1059 (ID: 130150)",
+      "Row 2567 (ID: 25546)",
+      "Row 9782 (ID: 175949)",
+      "Row 12320 (ID: 9255)"
+    ],
+    "transformations:Question HTML converted to structured text": [
+      "Row 95 (ID: 54864)",
+      "Row 105 (ID: 54267)",
+      "Row 118 (ID: 54236)",
+      "Row 122 (ID: 54040)",
+      "Row 148 (ID: 50971)"
+    ],
+    "transformations:SCQ with multiple answer keys reclassified as MCQ": [
+      "Row 456 (ID: 11624)",
+      "Row 1913 (ID: 26681)",
+      "Row 2412 (ID: 26284)",
+      "Row 9878 (ID: 49848)",
+      "Row 9914 (ID: 17997)"
+    ],
+    "quarantines:clinical case cascade from invalid child (MCQ without any correct option)": [
+      "Row 2568 (ID: 25545)",
+      "Row 2569 (ID: 25544)",
+      "Row 18392 (ID: 32151)",
+      "Row 18393 (ID: 32150)",
+      "Row 18395 (ID: 32148)"
+    ],
+    "transformations:Non-SAQ accepted-answer metadata ignored": [
+      "Row 2671 (ID: 25736)",
+      "Row 61428 (ID: 34273)"
+    ],
+    "quarantines:choice question with fewer than two options": [
+      "Row 3568 (ID: 50883)",
+      "Row 9771 (ID: 175960)"
+    ],
+    "quarantines:combination question with fewer than two choices": [
+      "Row 4633 (ID: 36184)",
+      "Row 6321 (ID: 31656)",
+      "Row 6530 (ID: 31609)",
+      "Row 6850 (ID: 29618)",
+      "Row 7669 (ID: 24706)"
+    ],
+    "observations:Duplicate source memberships deduplicated": [
+      "Row 6065 (ID: 303713)",
+      "Row 6066 (ID: 303712)",
+      "Row 6067 (ID: 303711)",
+      "Row 6068 (ID: 303710)",
+      "Row 6069 (ID: 303709)"
+    ],
+    "quarantines:combination question without exactly one correct choice": [
+      "Row 9066 (ID: 49563)",
+      "Row 9281 (ID: 5012)",
+      "Row 9793 (ID: 54922)",
+      "Row 9939 (ID: 17945)",
+      "Row 10478 (ID: 16780)"
+    ],
+    "quarantines:clinical case cascade from invalid child (duplicate option labels)": [
+      "Row 9576 (ID: 52951)",
+      "Row 9577 (ID: 52950)",
+      "Row 9578 (ID: 52949)",
+      "Row 9579 (ID: 52948)",
+      "Row 9580 (ID: 52947)"
+    ],
+    "quarantines:duplicate option labels": [
+      "Row 9581 (ID: 52946)",
+      "Row 20229 (ID: 52643)",
+      "Row 37153 (ID: 53949)"
+    ],
+    "quarantines:clinical case cascade from invalid child (combination question without exactly one correct choice)": [
+      "Row 10476 (ID: 16782)",
+      "Row 10477 (ID: 16781)",
+      "Row 10479 (ID: 16779)",
+      "Row 10480 (ID: 16778)",
+      "Row 10481 (ID: 16777)"
+    ],
+    "quarantines:empty question text": [
+      "Row 10664 (ID: 48175)",
+      "Row 18754 (ID: 48473)"
+    ],
+    "quarantines:missing canonical exam source occurrence": [
+      "Row 11050 (ID: 53240)",
+      "Row 18826 (ID: 214938)",
+      "Row 18827 (ID: 214937)",
+      "Row 18828 (ID: 214936)",
+      "Row 18829 (ID: 214935)"
+    ],
+    "observations:Multi-source durable questions": [
+      "Row 11108 (ID: 15428)",
+      "Row 11115 (ID: 15421)",
+      "Row 11152 (ID: 15384)",
+      "Row 19121 (ID: 2712)",
+      "Row 19124 (ID: 2709)"
+    ],
+    "quarantines:clinical case declared question count mismatch (declared 6, found 5)": [
+      "Row 16412 (ID: 6)",
+      "Row 16413 (ID: 5)",
+      "Row 16414 (ID: 4)",
+      "Row 16415 (ID: 3)",
+      "Row 16416 (ID: 2)"
+    ],
+    "quarantines:clinical case cascade from invalid child (empty question text)": [
+      "Row 18755 (ID: 48472)",
+      "Row 18756 (ID: 48471)",
+      "Row 18757 (ID: 48470)",
+      "Row 18758 (ID: 48469)"
+    ],
+    "quarantines:clinical case cascade from invalid child (missing canonical exam source occurrence)": [
+      "Row 33407 (ID: 56728)",
+      "Row 33408 (ID: 56729)"
+    ],
+    "quarantines:clinical case declared question count mismatch (declared 5, found 2)": [
+      "Row 37331 (ID: 218249)",
+      "Row 37332 (ID: 218251)"
+    ],
+    "quarantines:clinical case declared question count mismatch (declared 10, found 9)": [
+      "Row 38920 (ID: 30868)",
+      "Row 38921 (ID: 30867)",
+      "Row 38922 (ID: 30866)",
+      "Row 38923 (ID: 30865)",
+      "Row 38924 (ID: 30863)"
+    ],
+    "transformations:Valid category-level content mapped to General subcategory": [
+      "Row 39867 (ID: 8538)",
+      "Row 52458 (ID: 277423)"
+    ],
+    "quarantines:clinical case cascade from invalid child (combination question with fewer than two choices)": [
+      "Row 51830 (ID: 44344)",
+      "Row 51831 (ID: 44343)",
+      "Row 51832 (ID: 44342)",
+      "Row 51833 (ID: 44341)",
+      "Row 51834 (ID: 44340)"
+    ],
+    "transformations:Question latest year aligned to normalized occurrences": [
+      "Exam year: declared year replaced by newest normalized occurrence for 0459f608-732f-597a-93c2-684ea6fe69f5: 2026 -> 2025"
+    ]
+  },
+  "quarantineRecords": {
+    "MCQ without any correct option": [
+      "Row 61 (ID: 130148)",
+      "Row 1059 (ID: 130150)",
+      "Row 2567 (ID: 25546)",
+      "Row 9782 (ID: 175949)",
+      "Row 12320 (ID: 9255)",
+      "Row 18394 (ID: 32149)",
+      "Row 18788 (ID: 266395)",
+      "Row 18789 (ID: 266396)",
+      "Row 20699 (ID: 47527)",
+      "Row 20833 (ID: 47393)",
+      "Row 20952 (ID: 47274)",
+      "Row 24511 (ID: 37944)",
+      "Row 35669 (ID: 6906)",
+      "Row 40459 (ID: 7940)",
+      "Row 40939 (ID: 7456)",
+      "Row 49922 (ID: 35152)",
+      "Row 49923 (ID: 35151)",
+      "Row 63174 (ID: 45818)",
+      "Row 63196 (ID: 45796)"
+    ],
+    "clinical case cascade from invalid child (MCQ without any correct option)": [
+      "Row 2568 (ID: 25545)",
+      "Row 2569 (ID: 25544)",
+      "Row 18392 (ID: 32151)",
+      "Row 18393 (ID: 32150)",
+      "Row 18395 (ID: 32148)",
+      "Row 18396 (ID: 32147)",
+      "Row 18786 (ID: 266393)",
+      "Row 18787 (ID: 266394)",
+      "Row 18790 (ID: 266397)",
+      "Row 49920 (ID: 35154)",
+      "Row 49921 (ID: 35153)",
+      "Row 49924 (ID: 35150)",
+      "Row 49925 (ID: 35149)"
+    ],
+    "choice question with fewer than two options": [
+      "Row 3568 (ID: 50883)",
+      "Row 9771 (ID: 175960)"
+    ],
+    "combination question with fewer than two choices": [
+      "Row 4633 (ID: 36184)",
+      "Row 6321 (ID: 31656)",
+      "Row 6530 (ID: 31609)",
+      "Row 6850 (ID: 29618)",
+      "Row 7669 (ID: 24706)",
+      "Row 9208 (ID: 5100)",
+      "Row 9209 (ID: 5099)",
+      "Row 9307 (ID: 4986)",
+      "Row 9308 (ID: 4985)",
+      "Row 22920 (ID: 1300)",
+      "Row 24368 (ID: 38092)",
+      "Row 24392 (ID: 38068)",
+      "Row 24393 (ID: 38067)",
+      "Row 24836 (ID: 37619)",
+      "Row 24837 (ID: 37618)",
+      "Row 25521 (ID: 2906)",
+      "Row 28532 (ID: 216299)",
+      "Row 28731 (ID: 42444)",
+      "Row 28742 (ID: 42433)",
+      "Row 35047 (ID: 46520)",
+      "Row 38179 (ID: 31750)",
+      "Row 51090 (ID: 43423)",
+      "Row 51098 (ID: 43415)",
+      "Row 51829 (ID: 44345)",
+      "Row 60584 (ID: 34945)",
+      "Row 62807 (ID: 46946)",
+      "Row 62819 (ID: 46934)",
+      "Row 62833 (ID: 46920)",
+      "Row 63197 (ID: 45795)",
+      "Row 63221 (ID: 45771)",
+      "Row 63326 (ID: 45295)",
+      "Row 63383 (ID: 45238)"
+    ],
+    "combination question without exactly one correct choice": [
+      "Row 9066 (ID: 49563)",
+      "Row 9281 (ID: 5012)",
+      "Row 9793 (ID: 54922)",
+      "Row 9939 (ID: 17945)",
+      "Row 10478 (ID: 16780)",
+      "Row 17575 (ID: 49360)",
+      "Row 20417 (ID: 47809)",
+      "Row 20864 (ID: 47362)",
+      "Row 21119 (ID: 47098)",
+      "Row 21129 (ID: 47088)",
+      "Row 22532 (ID: 1775)",
+      "Row 23469 (ID: 41332)",
+      "Row 23781 (ID: 22691)",
+      "Row 23899 (ID: 50041)",
+      "Row 28812 (ID: 56353)",
+      "Row 35594 (ID: 46453)",
+      "Row 36899 (ID: 49611)",
+      "Row 37006 (ID: 50995)",
+      "Row 37282 (ID: 130341)",
+      "Row 39786 (ID: 47987)",
+      "Row 40263 (ID: 8139)",
+      "Row 44143 (ID: 49605)",
+      "Row 49236 (ID: 34062)",
+      "Row 49975 (ID: 35237)",
+      "Row 51291 (ID: 53129)",
+      "Row 52720 (ID: 51237)",
+      "Row 52760 (ID: 47886)",
+      "Row 55041 (ID: 38960)",
+      "Row 62991 (ID: 46280)"
+    ],
+    "clinical case cascade from invalid child (duplicate option labels)": [
+      "Row 9576 (ID: 52951)",
+      "Row 9577 (ID: 52950)",
+      "Row 9578 (ID: 52949)",
+      "Row 9579 (ID: 52948)",
+      "Row 9580 (ID: 52947)",
+      "Row 9582 (ID: 52945)",
+      "Row 9583 (ID: 52944)",
+      "Row 9584 (ID: 52943)",
+      "Row 9585 (ID: 52942)",
+      "Row 37152 (ID: 53948)",
+      "Row 37154 (ID: 53950)",
+      "Row 37155 (ID: 53951)",
+      "Row 37156 (ID: 53952)"
+    ],
+    "duplicate option labels": [
+      "Row 9581 (ID: 52946)",
+      "Row 20229 (ID: 52643)",
+      "Row 37153 (ID: 53949)"
+    ],
+    "clinical case cascade from invalid child (combination question without exactly one correct choice)": [
+      "Row 10476 (ID: 16782)",
+      "Row 10477 (ID: 16781)",
+      "Row 10479 (ID: 16779)",
+      "Row 10480 (ID: 16778)",
+      "Row 10481 (ID: 16777)",
+      "Row 10482 (ID: 16776)",
+      "Row 10483 (ID: 16775)",
+      "Row 10484 (ID: 16774)",
+      "Row 36898 (ID: 49612)",
+      "Row 36900 (ID: 49610)",
+      "Row 36901 (ID: 49609)",
+      "Row 36902 (ID: 49608)",
+      "Row 37005 (ID: 50996)",
+      "Row 37007 (ID: 50994)",
+      "Row 37008 (ID: 50993)",
+      "Row 37279 (ID: 130338)",
+      "Row 37280 (ID: 130339)",
+      "Row 37281 (ID: 130340)",
+      "Row 37283 (ID: 130342)",
+      "Row 44141 (ID: 49607)",
+      "Row 44142 (ID: 49606)",
+      "Row 44144 (ID: 49604)",
+      "Row 44145 (ID: 49603)",
+      "Row 49974 (ID: 35238)",
+      "Row 49976 (ID: 35236)",
+      "Row 49977 (ID: 35235)"
+    ],
+    "empty question text": [
+      "Row 10664 (ID: 48175)",
+      "Row 18754 (ID: 48473)"
+    ],
+    "missing canonical exam source occurrence": [
+      "Row 11050 (ID: 53240)",
+      "Row 18826 (ID: 214938)",
+      "Row 18827 (ID: 214937)",
+      "Row 18828 (ID: 214936)",
+      "Row 18829 (ID: 214935)",
+      "Row 18830 (ID: 214934)",
+      "Row 18831 (ID: 214933)",
+      "Row 18832 (ID: 214932)",
+      "Row 18833 (ID: 214931)",
+      "Row 18834 (ID: 214930)",
+      "Row 33405 (ID: 56724)",
+      "Row 33406 (ID: 56725)"
+    ],
+    "clinical case declared question count mismatch (declared 6, found 5)": [
+      "Row 16412 (ID: 6)",
+      "Row 16413 (ID: 5)",
+      "Row 16414 (ID: 4)",
+      "Row 16415 (ID: 3)",
+      "Row 16416 (ID: 2)"
+    ],
+    "clinical case cascade from invalid child (empty question text)": [
+      "Row 18755 (ID: 48472)",
+      "Row 18756 (ID: 48471)",
+      "Row 18757 (ID: 48470)",
+      "Row 18758 (ID: 48469)"
+    ],
+    "clinical case cascade from invalid child (missing canonical exam source occurrence)": [
+      "Row 33407 (ID: 56728)",
+      "Row 33408 (ID: 56729)"
+    ],
+    "clinical case declared question count mismatch (declared 5, found 2)": [
+      "Row 37331 (ID: 218249)",
+      "Row 37332 (ID: 218251)"
+    ],
+    "clinical case declared question count mismatch (declared 10, found 9)": [
+      "Row 38920 (ID: 30868)",
+      "Row 38921 (ID: 30867)",
+      "Row 38922 (ID: 30866)",
+      "Row 38923 (ID: 30865)",
+      "Row 38924 (ID: 30863)",
+      "Row 38925 (ID: 30862)",
+      "Row 38926 (ID: 30861)",
+      "Row 38927 (ID: 30860)",
+      "Row 38928 (ID: 30859)"
+    ],
+    "clinical case cascade from invalid child (combination question with fewer than two choices)": [
+      "Row 51830 (ID: 44344)",
+      "Row 51831 (ID: 44343)",
+      "Row 51832 (ID: 44342)",
+      "Row 51833 (ID: 44341)",
+      "Row 51834 (ID: 44340)",
+      "Row 51835 (ID: 44339)"
+    ]
+  },
+  "actionableWarnings": [
+    "Row 18824 (ID: 0aefc6a8-72b8-543c-9ab9-e6d53126e5e8): Extremely short question text (length: 4).",
+    "Row 18837 (ID: ed8a3728-1dff-5167-9d1e-e566d35ce1c9): Extremely short question text (length: 4).",
+    "Row 18849 (ID: 00bf70f7-1917-5867-8c87-aab43c4fe821): Extremely short question text (length: 4).",
+    "Row 18852 (ID: 1405bd9a-cb2b-5bc5-8f3a-14f9e9600b95): Extremely short question text (length: 4).",
+    "Row 18853 (ID: 4011d9f6-f1a7-5db0-8949-c16918a5ed13): Extremely short question text (length: 4).",
+    "Row 18854 (ID: 9f3ec17e-e6ce-5860-83d2-5d007839895a): Extremely short question text (length: 4).",
+    "Row 18855 (ID: 9604c2ae-8e60-5662-ab63-166c62c654e7): Extremely short question text (length: 4).",
+    "Row 18856 (ID: 0234b1ab-9601-5b45-a736-3540ef194c8e): Extremely short question text (length: 4).",
+    "Row 18857 (ID: abd652ae-3d04-56e9-8048-58840e39632d): Extremely short question text (length: 4).",
+    "Row 20461 (ID: bfc32db5-32b4-5550-9ec6-490b7a5e4893): Extremely short question text (length: 4).",
+    "Row 20462 (ID: 28ba853a-5938-5ac9-bd08-6c3c6474ec8b): Extremely short question text (length: 4).",
+    "Row 20464 (ID: ea096894-6fce-5d5d-9804-0a4ff0118cc2): Extremely short question text (length: 4).",
+    "Row 20465 (ID: be13b625-b3f4-56e4-853d-bd2dfd8ad24e): Extremely short question text (length: 4).",
+    "Row 20471 (ID: 53de9918-c444-55df-a7a1-6ca43e9b3de8): Extremely short question text (length: 4).",
+    "Row 20472 (ID: d986a847-9561-51ee-a93b-d5e74f399722): Extremely short question text (length: 4).",
+    "Row 20818 (ID: 176d954a-30b3-5976-a5ad-10fbabcbf5c0): Extremely short question text (length: 4).",
+    "Row 20829 (ID: dea58989-9599-5b04-ac33-25c1254ad544): Extremely short question text (length: 4).",
+    "Row 20831 (ID: 1bb9cd97-50fc-5cbc-b2ac-dce45ccfdce3): Extremely short question text (length: 4).",
+    "Row 20903 (ID: f7de134e-ba3a-5593-85e0-b6b30d775dbd): Extremely short question text (length: 4).",
+    "Row 20904 (ID: a14da1d7-692a-500c-a162-d07f64099e12): Extremely short question text (length: 4).",
+    "Row 20906 (ID: d37841e0-2467-501a-bc08-001846e59698): Extremely short question text (length: 4).",
+    "Row 20907 (ID: bf99373d-b7d4-50f0-8cee-fae8d38dd348): Extremely short question text (length: 4).",
+    "Row 21071 (ID: 54727e4a-ede0-5103-8d0a-9accb5d99227): Extremely short question text (length: 4)."
+  ],
+  "audit": {
+    "errors": [],
+    "warnings": [
+      "Exam occurrences retained for manual review: 3"
+    ]
+  }
+}

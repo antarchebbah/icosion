@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "defaultPackId": "algiers",
+  "packs": [
+    {
+      "id": "algiers",
+      "label": "Algiers",
+      "sourceDirectory": "algiers",
+      "taxonomy": "algiers/algiers_curriculum_taxonomy.json",
+      "identityRegistry": "algiers/algiers_content_identity_registry.json",
+      "allowMissingExamOccurrences": false,
+      "duplicateRevisionPolicy": "later-input-wins"
+    ,
+      "allowMissingExamOccurrences": true
+    }
+  ]
+}

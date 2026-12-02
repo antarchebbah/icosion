@@ -1,0 +1,27 @@
+{
+  "identityEpoch": 2,
+  "sourceAuthority": "icosion-legacy-algiers",
+  "taxonomyAuthority": "icosion-curriculum-algiers",
+  "collectionAuthority": "icosion-legacy-algiers",
+  "allowedTemporaryClinicalCaseIds": [
+    "temp-master-1769511298598-ktw0wtbye",
+    "temp-master-1769515724351-0lm3dzswc",
+    "temp-master-1769515724351-7b3vpnziz",
+    "temp-master-1769515724351-90a7vtvje",
+    "temp-master-1769515724351-a2ru7iwho",
+    "temp-master-1769515724351-d5wxqeucf",
+    "temp-master-1769515724351-jpi17ymg9",
+    "temp-master-1769515724351-mydth7roh",
+    "temp-master-1769515724351-tpvktpnlv",
+    "temp-master-1769515724351-xyhrbrhd2",
+    "temp-master-1769515724352-vk49xydeb",
+    "temp-master-1769515724352-xnrskv4gh",
+    "temp-master-1769515724352-yf6kmb5rq"
+  ],
+  "temporaryClinicalCaseIdAliases": {
+    "temp-master-1785541341566-oqif7kbgi": "624702"
+  },
+  "allowedDuplicateQuestionRevisionConflictIds": [
+    "216489"
+  ]
+}
