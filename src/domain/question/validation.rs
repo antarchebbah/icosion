@@ -39,7 +39,7 @@ pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
     ]
     .iter()
     .find_map(|key| row.get(*key).and_then(Value::as_str))
-    .and_then(super::normalize::normalize_response_type);
+    .and_then(|value| super::normalize::normalize_response_type(Some(value)));
 
     let Some(response) = response else {
         issues.push(ValidationIssue {
