@@ -1,0 +1,353 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use uuid::Uuid;
+
+/// Identity epoch 2 namespaces, kept byte-for-byte compatible with
+/// question_snapshot/content_identity.py.
+fn question_namespace() -> Uuid {
+    let root = Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        b"urn:icosion:content-identity:v2",
+    );
+    Uuid::new_v5(&root, b"question")
+}
+
+fn clinical_case_namespace() -> Uuid {
+    let root = Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        b"urn:icosion:content-identity:v2",
+    );
+    Uuid::new_v5(&root, b"clinical-case")
+}
+
+/// Normalize an identity component exactly as the Python compiler does:
+/// reject null/bool/floats, stringify integers, trim whitespace, and NFC-normalize.
+pub fn canonical_component(value: &Value) -> Result<String, String> {
+    let text = match value {
+        Value::String(value) => value.clone(),
+        Value::Number(value) if value.is_i64() || value.is_u64() => value.to_string(),
+        _ => return Err(format!("invalid identity component: {value}")),
+    };
+    let normalized: String = text.trim().nfc().collect();
+    if normalized.is_empty() {
+        return Err("identity component cannot be blank".into());
+    }
+    Ok(normalized)
+}
+
+use unicode_normalization::UnicodeNormalization;
+
+/// Stable question identity compatible with the existing identity epoch 2
+/// Python implementation. Collection ID and language are intentionally absent.
+pub fn question_identity(source_authority: &str, external_id: &Value) -> Result<Uuid, String> {
+    let authority = canonical_component(&Value::String(source_authority.to_owned()))?;
+    let external_id = canonical_component(external_id)?;
+    let name = serde_json::to_vec(&[authority, external_id])
+        .map_err(|error| format!("could not encode question identity: {error}"))?;
+    Ok(Uuid::new_v5(&question_namespace(), &name))
+}
+
+/// Stable clinical-case identity compatible with the Python compiler.
+pub fn clinical_case_identity(
+    source_authority: &str,
+    external_case_id: &Value,
+) -> Result<Uuid, String> {
+    let authority = canonical_component(&Value::String(source_authority.to_owned()))?;
+    let external_id = canonical_component(external_case_id)?;
+    let name = serde_json::to_vec(&[authority, external_id])
+        .map_err(|error| format!("could not encode clinical-case identity: {error}"))?;
+    Ok(Uuid::new_v5(&clinical_case_namespace(), &name))
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SourceSnapshot {
+    #[serde(default)]
+    pub collections: Vec<SourceCollection>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SourceCollection {
+    pub id: Value,
+    pub name: String,
+    #[serde(rename = "type", default)]
+    pub collection_type: Option<String>,
+    #[serde(rename = "questionsCount", default)]
+    pub questions_count: Option<u64>,
+    pub data: CollectionData,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CollectionData {
+    #[serde(default)]
+    pub modules: Vec<Value>,
+    #[serde(default)]
+    pub questions: Vec<SourceQuestion>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SourceQuestion {
+    pub id: Value,
+    #[serde(rename = "type", default)]
+    pub source_type: Option<String>,
+    #[serde(default)]
+    pub language: Option<String>,
+    #[serde(default)]
+    pub text: Option<Value>,
+    #[serde(default)]
+    pub explanation: Option<Value>,
+    #[serde(default)]
+    pub suggestions: Vec<Value>,
+    #[serde(rename = "casClinik", default)]
+    pub case_position: Option<String>,
+    #[serde(rename = "casContent", default)]
+    pub case_content: Option<Value>,
+    #[serde(rename = "masterId", default)]
+    pub master_id: Option<Value>,
+    #[serde(rename = "Cas", default)]
+    pub case_id: Option<Value>,
+    #[serde(rename = "isMasterCase", default)]
+    pub is_master_case: Option<bool>,
+    #[serde(rename = "isCaseGroupQuestion", default)]
+    pub is_case_group_question: Option<bool>,
+    #[serde(default)]
+    pub translation: Option<Value>,
+    #[serde(rename = "categoryId", default)]
+    pub category_id: Option<Value>,
+    #[serde(rename = "subcategoryId", default)]
+    pub subcategory_id: Option<Value>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResponseType {
+    SingleCorrect,
+    MultipleCorrect,
+    Combination,
+    ShortAnswer,
+}
+
+impl ResponseType {
+    /// Normalize source labels without guessing when the source type is absent
+    /// or unsupported.
+    pub fn from_source(value: &str) -> Option<Self> {
+        let key: String = value
+            .chars()
+            .filter(|character| character.is_ascii_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect();
+
+        match key.as_str() {
+            "qcs" | "scq" | "sba" | "single" | "singlechoice" | "singlebestanswer" => {
+                Some(Self::SingleCorrect)
+            }
+            "qcm" | "mcq" | "multi" | "multiple" | "multiplechoice"
+            | "multiplecorrectchoice" => Some(Self::MultipleCorrect),
+            "combinaison" | "combination" => Some(Self::Combination),
+            "qroc" | "saq" | "short" | "shortanswer" => Some(Self::ShortAnswer),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CasePosition {
+    pub position: u32,
+    pub total: u32,
+}
+
+impl SourceQuestion {
+    /// Preserve the source's explicit case-group key. Do not derive a group
+    /// from matching vignette text or from question order.
+    pub fn clinical_case_source_id(&self) -> Option<&Value> {
+        self.case_id.as_ref().or(self.master_id.as_ref())
+    }
+
+    pub fn clinical_case_identity(&self, source_authority: &str) -> Result<Option<Uuid>, String> {
+        self.clinical_case_source_id()
+            .map(|id| clinical_case_identity(source_authority, id))
+            .transpose()
+    }
+
+    pub fn parsed_case_position(&self) -> Option<CasePosition> {
+        let raw = self.case_position.as_deref()?;
+        let (position, total) = raw.split_once('/')?;
+        let position = position.trim().parse::<u32>().ok()?;
+        let total = total.trim().parse::<u32>().ok()?;
+        (position > 0 && total > 0 && position <= total)
+            .then_some(CasePosition { position, total })
+    }
+}
+
+impl SourceSnapshot {
+    /// The reviewed Algiers export is a root-level array of quiz collections.
+    /// Each collection owns its questions under data.questions.
+    pub fn parse(json: &str) -> Result<Self, String> {
+        let value: Value =
+            serde_json::from_str(json).map_err(|error| format!("invalid source JSON: {error}"))?;
+        let collections = value
+            .as_array()
+            .ok_or_else(|| "source root must be an array of quiz collections".to_owned())?;
+        let mut parsed = Vec::with_capacity(collections.len());
+        for (index, collection) in collections.iter().enumerate() {
+            let item: SourceCollection = serde_json::from_value(collection.clone())
+                .map_err(|error| format!("invalid quiz collection at index {index}: {error}"))?;
+            parsed.push(item);
+        }
+        Ok(Self { collections: parsed })
+    }
+
+    pub fn question_count(&self) -> usize {
+        self.collections
+            .iter()
+            .map(|collection| collection.data.questions.len())
+            .sum()
+    }
+
+    /// Iterate without flattening away the owning collection or source ordinal.
+    pub fn question_occurrences(
+        &self,
+    ) -> impl Iterator<Item = (&SourceCollection, usize, &SourceQuestion)> {
+        self.collections.iter().flat_map(|collection| {
+            collection
+                .data
+                .questions
+                .iter()
+                .enumerate()
+                .map(move |(ordinal, question)| (collection, ordinal, question))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        CasePosition, ResponseType, SourceSnapshot, clinical_case_identity, question_identity,
+    };
+    use serde_json::json;
+    use uuid::Uuid;
+
+    const AUTHORITY: &str = "icosion-legacy-algiers";
+
+    #[test]
+    fn parses_nested_collection_questions_and_keeps_provenance() {
+        let source = json!([
+            {
+                "id": "collection-a",
+                "name": "Externat biologie",
+                "type": "quiz",
+                "questionsCount": 1,
+                "data": {
+                    "modules": [],
+                    "questions": [{"id": "520468", "type": "QCS", "language": "fr"}]
+                }
+            },
+            {
+                "id": "collection-b",
+                "name": "Externat 2026, 2027",
+                "type": "quiz",
+                "questionsCount": 1,
+                "data": {
+                    "modules": [],
+                    "questions": [{"id": "520468", "type": "QCS", "language": "fr"}]
+                }
+            }
+        ]);
+
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        assert_eq!(parsed.question_count(), 2);
+        let occurrences: Vec<_> = parsed.question_occurrences().collect();
+        assert_eq!(occurrences.len(), 2);
+        assert_eq!(occurrences[0].0.name, "Externat biologie");
+        assert_eq!(occurrences[1].0.name, "Externat 2026, 2027");
+        assert_eq!(occurrences[0].2.id, occurrences[1].2.id);
+    }
+
+    #[test]
+    fn repeated_id_has_same_identity_across_collections() {
+        let first = question_identity(AUTHORITY, &json!("520468")).unwrap();
+        let second = question_identity(AUTHORITY, &json!("520468")).unwrap();
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn identity_matches_python_epoch_two_golden_value() {
+        let root = Uuid::new_v5(
+            &Uuid::NAMESPACE_URL,
+            b"urn:icosion:content-identity:v2",
+        );
+        let namespace = Uuid::new_v5(&root, b"question");
+        let expected = Uuid::new_v5(&namespace, br#"["icosion-legacy-algiers","520468"]"#);
+        assert_eq!(question_identity(AUTHORITY, &json!("520468")).unwrap(), expected);
+    }
+
+    #[test]
+    fn clinical_case_group_and_position_are_preserved() {
+        let source = json!([{
+            "id": "collection",
+            "name": "Test",
+            "data": {
+                "questions": [{
+                    "id": "520470",
+                    "masterId": "520468",
+                    "Cas": "520468",
+                    "casClinik": "3/5",
+                    "casContent": "Shared vignette",
+                    "isCaseGroupQuestion": true
+                }]
+            }
+        }]);
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        let question = &parsed.collections[0].data.questions[0];
+        assert_eq!(question.clinical_case_source_id(), Some(&json!("520468")));
+        assert_eq!(
+            question.parsed_case_position(),
+            Some(CasePosition { position: 3, total: 5 })
+        );
+        assert!(question.clinical_case_identity(AUTHORITY).unwrap().is_some());
+        assert_eq!(question.case_content, Some(json!("Shared vignette")));
+    }
+
+    #[test]
+    fn all_four_source_types_are_distinct() {
+        assert_eq!(ResponseType::from_source("QCS"), Some(ResponseType::SingleCorrect));
+        assert_eq!(ResponseType::from_source("QCM"), Some(ResponseType::MultipleCorrect));
+        assert_eq!(ResponseType::from_source("Combinaison"), Some(ResponseType::Combination));
+        assert_eq!(ResponseType::from_source("QROC"), Some(ResponseType::ShortAnswer));
+        assert_eq!(ResponseType::from_source("unknown"), None);
+        assert_eq!(ResponseType::from_source(""), None);
+    }
+
+    #[test]
+    fn unknown_source_fields_are_not_discarded() {
+        let source = json!([{
+            "id": "collection",
+            "name": "Test",
+            "data": {
+                "questions": [{
+                    "id": "1",
+                    "AI": true,
+                    "qrocModelAnswer": "Preserved"
+                }]
+            }
+        }]);
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        let question = &parsed.collections[0].data.questions[0];
+        assert_eq!(question.extra.get("AI"), Some(&json!(true)));
+        assert_eq!(
+            question.extra.get("qrocModelAnswer"),
+            Some(&json!("Preserved"))
+        );
+    }
+
+    #[test]
+    fn missing_question_id_is_rejected_for_identity() {
+        assert!(question_identity(AUTHORITY, &Value::Null).is_err());
+    }
+}
