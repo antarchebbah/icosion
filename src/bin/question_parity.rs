@@ -1,28 +1,75 @@
-use std::{env, fs, io::{self, Write}};
+use std::{
+    env, fs,
+    io::{self, Write},
+};
 
-use icosion::domain::{answers::normalize_answer_contract, question::{ResponseType, SourceSnapshot, question_identity}};
-use serde_json::{Value, json};
+use icosion::domain::{
+    answers::normalize_answer_contract,
+    question::{question_identity, ResponseType, SourceSnapshot},
+};
+use serde_json::{json, Value};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let input = env::args().nth(1).ok_or("usage: question_parity <source.json>")?;
+    let input = env::args()
+        .nth(1)
+        .ok_or("usage: question_parity <source.json>")?;
     let source = fs::read_to_string(input)?;
     let snapshot = SourceSnapshot::parse(&source)?;
     let decoded: Value = serde_json::from_str(&source)?;
-    let collections = decoded.as_array().ok_or("source root must be an array of collections")?;
+    let collections = decoded
+        .as_array()
+        .ok_or("source root must be an array of collections")?;
     let mut rows = Vec::with_capacity(snapshot.question_count());
 
     for (collection_index, collection) in collections.iter().enumerate() {
-        let data = collection.get("data").and_then(Value::as_object).ok_or("collection data must be an object")?;
-        let questions = data.get("questions").and_then(Value::as_array).ok_or("collection questions must be an array")?;
+        let data = collection
+            .get("data")
+            .and_then(Value::as_object)
+            .ok_or("collection data must be an object")?;
+        let questions = data
+            .get("questions")
+            .and_then(Value::as_array)
+            .ok_or("collection questions must be an array")?;
+
         for (ordinal, question) in questions.iter().enumerate() {
-            if !question.is_object() { continue; }
+            if !question.is_object() {
+                continue;
+            }
             let external_id = question.get("id").ok_or("question missing id")?;
-            let source_key = question_identity("icosion-legacy-algiers", external_id)?.to_string();
-            let response_type = question.get("type").and_then(Value::as_str).and_then(ResponseType::from_source).map(|kind| kind.as_code());
-            let case_key = ["masterId","masterID","clinicalCaseSourceKey","clinical_case_source_key","Cas","cas"].iter().find_map(|key| question.get(*key).and_then(|v| match v { Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_owned()), Value::Number(n) => Some(n.to_string()), _ => None }));
-            let position = question.get("casClinik").and_then(Value::as_str).and_then(parse_position).map(|(position,total)| json!({"position":position,"total":total}));
+            let source_key =
+                question_identity("icosion-legacy-algiers", external_id)?.to_string();
+            let response_type = question
+                .get("type")
+                .and_then(Value::as_str)
+                .and_then(ResponseType::from_source)
+                .map(|kind| kind.as_code());
+            let case_key = [
+                "masterId",
+                "masterID",
+                "clinicalCaseSourceKey",
+                "clinical_case_source_key",
+                "Cas",
+                "cas",
+            ]
+            .iter()
+            .find_map(|key| {
+                question.get(*key).and_then(|value| match value {
+                    Value::String(text) if !text.trim().is_empty() => {
+                        Some(text.trim().to_owned())
+                    }
+                    Value::Number(number) => Some(number.to_string()),
+                    _ => None,
+                })
+            });
+            let position = question
+                .get("casClinik")
+                .and_then(Value::as_str)
+                .and_then(parse_position)
+                .map(|(position, total)| json!({"position": position, "total": total}));
             let mut answer = serde_json::to_value(normalize_answer_contract(question))?;
-            if let Some(fields) = answer.as_object_mut() { fields.remove("quarantine_reason"); }
+            if let Some(fields) = answer.as_object_mut() {
+                fields.remove("quarantine_reason");
+            }
             rows.push(json!({
                 "questionSourceKey": source_key,
                 "externalQuestionId": external_id,
@@ -38,28 +85,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let _ = collection_index;
     }
+
     let output = json!({"totalOccurrences": rows.len(), "rows": rows});
     serde_json::to_writer_pretty(io::stdout().lock(), &output)?;
-    io::stdout().write_all(b"\n")?;
+    io::stdout().write_all(b"\\n")?;
     Ok(())
 }
 
 fn parse_position(value: &str) -> Option<(u32, Option<u32>)> {
     let compact = value.trim();
-    if compact.is_empty() { return None; }
+    if compact.is_empty() {
+        return None;
+    }
     if compact.bytes().all(|byte| byte.is_ascii_digit()) {
         return compact.parse().ok().map(|position| (position, None));
     }
     let bytes = compact.as_bytes();
     let start = bytes.iter().position(u8::is_ascii_digit)?;
-    let end = bytes[start..].iter().position(|byte| !byte.is_ascii_digit()).map(|offset| start + offset).unwrap_or(bytes.len());
+    let end = bytes[start..]
+        .iter()
+        .position(|byte| !byte.is_ascii_digit())
+        .map(|offset| start + offset)
+        .unwrap_or(bytes.len());
     let position = compact[start..end].parse().ok()?;
     let rest = compact[end..].trim_start();
     let total = if let Some(after_slash) = rest.strip_prefix('/') {
         let digits = after_slash.trim_start();
         let length = digits.bytes().take_while(u8::is_ascii_digit).count();
-        if length == 0 { return None; }
+        if length == 0 {
+            return None;
+        }
         Some(digits[..length].parse().ok()?)
-    } else { None };
-    if total.is_some() { Some((position, total)) } else { None }
+    } else {
+        None
+    };
+    if total.is_some() {
+        Some((position, total))
+    } else {
+        None
+    }
 }
