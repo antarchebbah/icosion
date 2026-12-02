@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use super::{
     identity::question_source_id,
@@ -32,7 +33,9 @@ pub fn import_documents(
         })?;
 
         let row_count = rows.len();
-        inputs.push(InputFileSummary { source_path: source_path.clone(), row_count });
+        let digest = Sha256::digest(contents.as_bytes());
+        let sha256 = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        inputs.push(InputFileSummary { source_path: source_path.clone(), row_count, sha256 });
 
         for (row_index, payload) in rows.into_iter().enumerate() {
             let source_id = question_source_id(&payload).map_err(|error| ImportError {
