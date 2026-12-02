@@ -24,9 +24,11 @@ pub async fn initialize_content_schema(
 
     transaction.commit().await?;
 
-    sqlx::query(sqlx::AssertSqlSafe(format!("PRAGMA user_version = {CONTENT_SCHEMA_VERSION}")))
-        .execute(&mut *connection)
-        .await?;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "PRAGMA user_version = {CONTENT_SCHEMA_VERSION}"
+    )))
+    .execute(&mut *connection)
+    .await?;
 
     verify_content_schema(connection).await
 }
