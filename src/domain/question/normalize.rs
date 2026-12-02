@@ -42,10 +42,10 @@ pub fn extract_question_rows(document: &Value) -> Vec<Value> {
     match document {
         Value::Array(items) => {
             for item in items {
-                if let Some(object) = item.as_object() {
-                    if !add_envelope(object, &mut rows) {
-                        push_question(object, None, None, None, &mut rows);
-                    }
+                if let Some(object) = item.as_object()
+                    && !add_envelope(object, &mut rows)
+                {
+                    push_question(object, None, None, None, &mut rows);
                 }
             }
         }
@@ -169,24 +169,29 @@ pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
         .or_else(|| row.get("choices"));
 
     if let Some(items) = suggestions.and_then(Value::as_array) {
-        return items
-            .iter()
-            .take(LETTERS.len())
-            .enumerate()
-            .filter_map(|(index, item)| {
-                let object = item.as_object()?;
-                let text = first_string(object, &["text", "label", "value", "content"])?;
-                let label = option_label(object.get("id"), index);
-                Some(NormalizedOption {
-                    label,
-                    text,
-                    explanation: first_string(object, &["explanation"]),
-                    is_correct: ["isCorrect", "is_correct", "correct"]
-                        .iter()
-                        .any(|key| truthy_source_value(object.get(*key))),
-                })
-            })
-            .collect();
+        let mut used_labels = std::collections::HashSet::new();
+        let mut options = Vec::new();
+
+        for (index, item) in items.iter().take(LETTERS.len()).enumerate() {
+            let Some(object) = item.as_object() else {
+                continue;
+            };
+            let Some(text) = first_string(object, &["text", "label", "value", "content"]) else {
+                continue;
+            };
+
+            let label = option_label(object.get("id"), index, &used_labels);
+            used_labels.insert(label.clone());
+            options.push(NormalizedOption {
+                label,
+                text,
+                explanation: first_string(object, &["explanation"]),
+                is_correct: ["isCorrect", "is_correct", "correct"]
+                    .iter()
+                    .any(|key| truthy_source_value(object.get(*key))),
+            });
+        }
+        return options;
     }
 
     LETTERS
@@ -216,7 +221,11 @@ fn first_string(object: &Map<String, Value>, keys: &[&str]) -> Option<String> {
         .find_map(|key| object.get(*key).and_then(value_string))
 }
 
-fn option_label(value: Option<&Value>, index: usize) -> String {
+fn option_label(
+    value: Option<&Value>,
+    index: usize,
+    used_labels: &std::collections::HashSet<String>,
+) -> String {
     let candidate = value
         .and_then(value_string)
         .unwrap_or_default()
@@ -224,11 +233,18 @@ fn option_label(value: Option<&Value>, index: usize) -> String {
     if candidate.len() == 1
         && candidate.as_bytes()[0].is_ascii_uppercase()
         && (b'A'..=b'J').contains(&candidate.as_bytes()[0])
+        && !used_labels.contains(&candidate)
     {
-        candidate
-    } else {
-        (LETTERS[index] as char).to_string()
+        return candidate;
     }
+
+    LETTERS
+        .iter()
+        .skip(index)
+        .chain(LETTERS.iter())
+        .map(|letter| (*letter as char).to_string())
+        .find(|label| !used_labels.contains(label))
+        .unwrap_or_else(|| (LETTERS[index] as char).to_string())
 }
 
 pub fn infer_correct(options: &[NormalizedOption]) -> Option<String> {
@@ -297,8 +313,10 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     let decoded = html_escape::decode_html_entities(input).to_string();
     let malformed = Regex::new(r"(?i)<> *p *>").ok()?;
     let decoded = malformed.replace_all(&decoded, "<p>");
-    let ignored = Regex::new(r"(?is)<(script|style)\b[^>]*>.*?</\1\s*>").ok()?;
-    let without_ignored = ignored.replace_all(&decoded, "");
+    let scripts = Regex::new(r"(?is)<script\b[^>]*>.*?</script\s*>").ok()?;
+    let without_scripts = scripts.replace_all(&decoded, "");
+    let styles = Regex::new(r"(?is)<style\b[^>]*>.*?</style\s*>").ok()?;
+    let without_ignored = styles.replace_all(&without_scripts, "");
     let breaks = Regex::new(r"(?i)<br\s*/?>|</?(?:address|article|aside|blockquote|div|figcaption|figure|footer|h[1-6]|header|main|nav|p|section|tr)\b[^>]*>").ok()?;
     let lists = Regex::new(r"(?i)<li\b[^>]*>").ok()?;
     let text = lists.replace_all(&without_ignored, "\n- ");
@@ -329,9 +347,10 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
             .replace_all(&text, "")
             .into_owned()
     };
+    let whitespace = Regex::new(r"[ \t]+").ok()?;
     let mut lines = Vec::new();
     for line in text.lines() {
-        let line = Regex::new(r"[ \t]+").ok()?.replace_all(line, " ");
+        let line = whitespace.replace_all(line, " ");
         let line = line.trim().trim_matches('|').trim().to_owned();
         lines.push(line);
     }
