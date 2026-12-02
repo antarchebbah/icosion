@@ -394,18 +394,41 @@ mod tests {
     fn schema_contract_contains_all_python_v10_content_tables() {
         let sql = CREATE_TABLES_SQL.join("\n").to_ascii_lowercase();
         for table in [
-            "categories", "subcategories", "clinical_cases", "exam_sources",
-            "exam_families", "exam_session_kinds", "exam_institutions",
-            "questions", "question_exam_occurrences", "question_options",
-            "combination_choices", "explanations", "option_explanations",
-            "question_explanations", "explanation_citations", "tags",
-            "question_tags", "category_tags", "subcategory_sources",
-            "saq_answers", "media", "question_media", "explanation_media",
-            "media_attachments", "imported_question_stats",
-            "imported_option_stats", "source_quizzes", "source_quiz_questions",
+            "categories",
+            "subcategories",
+            "clinical_cases",
+            "exam_sources",
+            "exam_families",
+            "exam_session_kinds",
+            "exam_institutions",
+            "questions",
+            "question_exam_occurrences",
+            "question_options",
+            "combination_choices",
+            "explanations",
+            "option_explanations",
+            "question_explanations",
+            "explanation_citations",
+            "tags",
+            "question_tags",
+            "category_tags",
+            "subcategory_sources",
+            "saq_answers",
+            "media",
+            "question_media",
+            "explanation_media",
+            "media_attachments",
+            "imported_question_stats",
+            "imported_option_stats",
+            "source_quizzes",
+            "source_quiz_questions",
             "questions_fts",
         ] {
-            assert!(sql.contains(&format!("create table {table}")) || sql.contains(&format!("create virtual table {table}")), "missing table {table}");
+            assert!(
+                sql.contains(&format!("create table {table}"))
+                    || sql.contains(&format!("create virtual table {table}")),
+                "missing table {table}"
+            );
         }
         assert_eq!(CREATE_TABLES_SQL.len(), 29);
     }
@@ -415,7 +438,15 @@ mod tests {
         assert_eq!(CONTENT_SCHEMA_VERSION, 10);
         assert_eq!(EXAM_OCCURRENCE_PARSER_VERSION, 3);
         assert_eq!(MANIFEST_VERSION, 3);
-        assert!(CREATE_INDEXES_SQL.iter().any(|sql| sql.contains("idx_occurrence_filter")));
-        assert!(CREATE_INDEXES_SQL.iter().any(|sql| sql.contains("idx_case_question_position")));
+        assert!(
+            CREATE_INDEXES_SQL
+                .iter()
+                .any(|sql| sql.contains("idx_occurrence_filter"))
+        );
+        assert!(
+            CREATE_INDEXES_SQL
+                .iter()
+                .any(|sql| sql.contains("idx_case_question_position"))
+        );
     }
 }
