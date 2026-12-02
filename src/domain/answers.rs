@@ -186,7 +186,7 @@ fn option_label(value: Option<&Value>, index: usize) -> String {
 fn truthy(value: &Value) -> bool {
     matches!(value, Value::Bool(true))
         || matches!(value, Value::Number(number) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
-        || matches!(value, Value::String(text) if text == "true" || text == "True" || text == "1")
+        || matches!(value, Value::String(text) if text == "true" || text == "True")
 }
 
 fn value_text(value: &Value) -> Option<String> {
