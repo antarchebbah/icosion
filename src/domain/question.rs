@@ -102,8 +102,10 @@ pub struct SourceQuestion {
     pub case_content: Option<Value>,
     #[serde(rename = "masterId", alias = "masterID", default)]
     pub master_id: Option<Value>,
-    #[serde(rename = "Cas", alias = "cas", alias = "clinicalCaseSourceKey", alias = "clinical_case_source_key", default)]
+    #[serde(rename = "Cas", alias = "cas", default)]
     pub case_id: Option<Value>,
+    #[serde(rename = "clinicalCaseSourceKey", alias = "clinical_case_source_key", default)]
+    pub clinical_case_source_key: Option<Value>,
     #[serde(rename = "isMasterCase", default)]
     pub is_master_case: Option<bool>,
     #[serde(rename = "isCaseGroupQuestion", default)]
@@ -187,6 +189,7 @@ impl SourceQuestion {
         self.master_id
             .as_ref()
             .filter(|value| non_blank(value))
+            .or_else(|| self.clinical_case_source_key.as_ref().filter(|value| non_blank(value)))
             .or_else(|| self.case_id.as_ref().filter(|value| non_blank(value)))
     }
 
