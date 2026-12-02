@@ -31,16 +31,13 @@ pub struct ValidationIssue {
 pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     let response = [
-        "responseType",
-        "response_type",
-        "questionType",
-        "question_type",
-        "type",
+        "responseType", "response_type", "questionType", "question_type", "type",
     ]
     .iter()
-    .find_map(|key| row.get(*key).and_then(Value::as_str));
+    .find_map(|key| row.get(*key).and_then(Value::as_str))
+    .and_then(super::normalize::normalize_response_type);
 
-    let Some(response) = response.and_then(ResponseType::parse) else {
+    let Some(response) = response else {
         issues.push(ValidationIssue {
             code: "unsupported_response_type",
             message: "missing or unsupported response type".into(),
@@ -48,22 +45,11 @@ pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
         return issues;
     };
 
-    if response == ResponseType::Saq {
+    if response == "saq" {
         return issues;
     }
 
-    let options = ["options", "answers", "choices"]
-        .iter()
-        .find_map(|key| row.get(*key).and_then(Value::as_array));
-
-    let Some(options) = options else {
-        issues.push(ValidationIssue {
-            code: "missing_options",
-            message: "choice question must contain an options/answers/choices array".into(),
-        });
-        return issues;
-    };
-
+    let options = super::normalize::extract_options(row);
     if options.len() < 2 {
         issues.push(ValidationIssue {
             code: "too_few_options",
@@ -71,37 +57,13 @@ pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
         });
     }
 
-    let mut labels = Vec::with_capacity(options.len());
-    let mut correct_count = 0;
-    for option in options {
-        let label = match option {
-            Value::String(text) => text.trim().to_owned(),
-            Value::Object(object) => ["text", "label", "value", "content"]
-                .iter()
-                .find_map(|key| object.get(*key).and_then(Value::as_str))
-                .unwrap_or("")
-                .trim()
-                .to_owned(),
-            _ => String::new(),
-        };
-        if label.is_empty() {
-            issues.push(ValidationIssue {
-                code: "empty_option",
-                message: "each option must have a non-empty display label".into(),
-            });
-        }
-        labels.push(label.to_lowercase());
-
-        let is_correct = option.as_object().is_some_and(|object| {
-            ["isCorrect", "is_correct", "correct"]
-                .iter()
-                .any(|key| object.get(*key).and_then(Value::as_bool) == Some(true))
+    let mut labels = options.iter().map(|option| option.text.trim().to_lowercase()).collect::<Vec<_>>();
+    if labels.iter().any(String::is_empty) {
+        issues.push(ValidationIssue {
+            code: "empty_option",
+            message: "each option must have a non-empty display label".into(),
         });
-        if is_correct {
-            correct_count += 1;
-        }
     }
-
     labels.sort();
     if labels.windows(2).any(|pair| pair[0] == pair[1]) {
         issues.push(ValidationIssue {
@@ -110,17 +72,16 @@ pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
         });
     }
 
+    let correct_count = options.iter().filter(|option| option.is_correct).count();
     match response {
-        ResponseType::Mcq if correct_count == 0 => issues.push(ValidationIssue {
+        "mcq" if correct_count == 0 => issues.push(ValidationIssue {
             code: "missing_correct_option",
             message: "MCQ requires at least one correct option".into(),
         }),
-        ResponseType::Scq | ResponseType::Combination if correct_count != 1 => {
-            issues.push(ValidationIssue {
-                code: "incorrect_correct_option_count",
-                message: "SCQ and combination questions require exactly one correct option".into(),
-            });
-        }
+        "scq" | "combination" if correct_count != 1 => issues.push(ValidationIssue {
+            code: "incorrect_correct_option_count",
+            message: "SCQ and combination questions require exactly one correct option".into(),
+        }),
         _ => {}
     }
 
