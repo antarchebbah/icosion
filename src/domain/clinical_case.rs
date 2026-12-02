@@ -33,12 +33,17 @@ pub fn aggregate_clinical_cases(
 
     let mut output = BTreeMap::new();
     for (source_key, members) in grouped {
-        let explicit_title = members.iter().find_map(|row| {
-            first_text(row, &["caseTitle", "clinicalCaseTitle"])
-        });
+        let explicit_title = members
+            .iter()
+            .find_map(|row| first_text(row, &["caseTitle", "clinicalCaseTitle"]));
         let mut vignettes: Vec<String> = members
             .iter()
-            .filter_map(|row| first_text(row, &["casContent", "caseContent", "clinicalCase", "clinical_case"]))
+            .filter_map(|row| {
+                first_text(
+                    row,
+                    &["casContent", "caseContent", "clinicalCase", "clinical_case"],
+                )
+            })
             .collect();
         vignettes.sort_by(|a, b| (b.len(), b).cmp(&(a.len(), a)));
         let vignette_text = vignettes.into_iter().next();
@@ -66,15 +71,18 @@ pub fn aggregate_clinical_cases(
             language.as_deref(),
             None,
         )?;
-        output.insert(source_key.clone(), ClinicalCasePayload {
-            source_key,
-            revision_hash,
-            title,
-            vignette_text,
-            language,
-            declared_questions_count,
-            member_count: members.len(),
-        });
+        output.insert(
+            source_key.clone(),
+            ClinicalCasePayload {
+                source_key,
+                revision_hash,
+                title,
+                vignette_text,
+                language,
+                declared_questions_count,
+                member_count: members.len(),
+            },
+        );
     }
     Ok(output)
 }
@@ -110,11 +118,17 @@ mod tests {
             json!({"id":"1","type":"QCM","caseTitle":"Explicit case","casContent":"Short vignette","casClinik":"1/3","language":"fr"}),
             json!({"id":"2","type":"QCM","casContent":"A longer shared clinical vignette","casClinik":"2/3","language":"fr"}),
         ];
-        let memberships = BTreeMap::from([(0, "case-key".to_owned()), (1, "case-key".to_owned())]);
+        let memberships = BTreeMap::from([
+            (0, "case-key".to_owned()),
+            (1, "case-key".to_owned()),
+        ]);
         let cases = aggregate_clinical_cases(&rows, &memberships).unwrap();
         let case = &cases["case-key"];
         assert_eq!(case.title, "Explicit case");
-        assert_eq!(case.vignette_text.as_deref(), Some("A longer shared clinical vignette"));
+        assert_eq!(
+            case.vignette_text.as_deref(),
+            Some("A longer shared clinical vignette")
+        );
         assert_eq!(case.declared_questions_count, Some(3));
         assert_eq!(case.member_count, 2);
     }
