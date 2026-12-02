@@ -101,9 +101,24 @@ fn first_text(row: &Value, keys: &[&str]) -> Option<String> {
 }
 
 fn parse_case_total(label: &str) -> Option<u32> {
-    let (_, total) = label.split_once('/')?;
-    let digits: String = total.chars().take_while(|c| c.is_ascii_digit()).collect();
-    digits.parse().ok().filter(|value| *value > 0)
+    let bytes = label.as_bytes();
+    for slash in 0..bytes.len() {
+        if bytes[slash] != b'/' {
+            continue;
+        }
+        let mut end = slash + 1;
+        while end < bytes.len() && bytes[end].is_ascii_whitespace() {
+            end += 1;
+        }
+        let start = end;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        if end > start {
+            return label[start..end].parse::<u32>().ok().filter(|value| *value > 0);
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -131,6 +146,14 @@ mod tests {
         );
         assert_eq!(case.declared_questions_count, Some(3));
         assert_eq!(case.member_count, 2);
+    }
+
+    #[test]
+    fn parses_declared_total_from_embedded_case_label() {
+        let rows = vec![json!({"casContent":"Vignette","casClinik":"Question 3 / 5"})];
+        let memberships = BTreeMap::from([(0, "case".to_owned())]);
+        let cases = aggregate_clinical_cases(&rows, &memberships).unwrap();
+        assert_eq!(cases["case"].declared_questions_count, Some(5));
     }
 
     #[test]
