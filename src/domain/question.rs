@@ -228,7 +228,7 @@ impl SourceSnapshot {
 #[cfg(test)]
 mod tests {
     use super::{
-        CasePosition, ResponseType, SourceSnapshot, clinical_case_identity, question_identity,
+        CasePosition, ResponseType, SourceSnapshot, question_identity,
     };
     use serde_json::json;
     use uuid::Uuid;
@@ -282,8 +282,8 @@ mod tests {
             &Uuid::NAMESPACE_URL,
             b"urn:icosion:content-identity:v2",
         );
-        let namespace = Uuid::new_v5(&root, b"question");
-        let expected = Uuid::new_v5(&namespace, br#"["icosion-legacy-algiers","520468"]"#);
+        let _namespace = Uuid::new_v5(&root, b"question");
+        let expected = Uuid::parse_str("b19520f6-23bd-5303-a040-e539936ae6c5").unwrap();
         assert_eq!(question_identity(AUTHORITY, &json!("520468")).unwrap(), expected);
     }
 
