@@ -5,3 +5,5 @@ pub mod models;
 pub mod validation;
 
 pub mod schema;
+
+pub mod sqlite_schema;
