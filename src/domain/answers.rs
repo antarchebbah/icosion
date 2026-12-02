@@ -59,18 +59,27 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         response_type = Some(ResponseType::MultipleCorrect);
     }
 
-    let combination_choices = string_list(
-        row.get("Hint").or_else(|| row.get("hint")),
-    )
-    .into_iter()
-    .flat_map(|item| item.split(|character: char| character.is_whitespace() || character == ',' || character == ';').map(str::to_owned).collect::<Vec<_>>())
-    .map(|value| normalize_combination(&value))
-    .filter(|value| !value.is_empty())
-    .collect::<Vec<_>>();
+    let combination_choices = string_list(row.get("Hint").or_else(|| row.get("hint")))
+        .into_iter()
+        .flat_map(|item| {
+            item.split(|character: char| {
+                character.is_whitespace() || character == ',' || character == ';'
+            })
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+        })
+        .map(|value| normalize_combination(&value))
+        .filter(|value| !value.is_empty())
+        .collect::<Vec<_>>();
     let combination_choices = unique(combination_choices);
 
     let mut saq_answers = BTreeSet::new();
-    for key in ["expectedAnswers", "saqAnswers", "qrocKeyPoints", "qrocModelAnswer"] {
+    for key in [
+        "expectedAnswers",
+        "saqAnswers",
+        "qrocKeyPoints",
+        "qrocModelAnswer",
+    ] {
         saq_answers.extend(string_list(row.get(key)));
     }
     if let Some(correct) = row
@@ -89,7 +98,11 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         .filter(|value| !value.trim().is_empty());
     let quarantine_reason = quarantine_reason(
         response_type,
-        row.get("text").or_else(|| row.get("question")).and_then(value_text).as_deref().unwrap_or(""),
+        row.get("text")
+            .or_else(|| row.get("question"))
+            .and_then(value_text)
+            .as_deref()
+            .unwrap_or(""),
         &options,
         &correct,
         &combination_choices,
@@ -113,30 +126,56 @@ fn extract_options(row: &Value) -> Vec<NormalizedOption> {
         .filter(|value| !value.is_null() && value.as_array().is_none_or(|items| !items.is_empty()))
         .or_else(|| row.get("suggestions"));
     if let Some(items) = suggestions.and_then(Value::as_array) {
-        return items.iter().take(10).enumerate().filter_map(|(index, item)| {
-            let object = item.as_object()?;
-            let text = object.get("text").and_then(value_text)?;
-            if text.trim().is_empty() { return None; }
-            let label = option_label(object.get("id"), index);
+        return items
+            .iter()
+            .take(10)
+            .enumerate()
+            .filter_map(|(index, item)| {
+                let object = item.as_object()?;
+                let text = object.get("text").and_then(value_text)?;
+                if text.trim().is_empty() {
+                    return None;
+                }
+                let label = option_label(object.get("id"), index);
+                Some(NormalizedOption {
+                    label,
+                    text,
+                    explanation: object
+                        .get("explanation")
+                        .and_then(value_text)
+                        .filter(|value| !value.trim().is_empty()),
+                    is_correct: object.get("isCorrect").is_some_and(truthy),
+                })
+            })
+            .collect();
+    }
+    (0..10)
+        .filter_map(|index| {
+            let label = ((b'A' + index as u8) as char).to_string();
+            let lower = label.to_ascii_lowercase();
+            let text = row
+                .get(&label)
+                .or_else(|| row.get(&lower))
+                .and_then(value_text)?;
+            if text.trim().is_empty() {
+                return None;
+            }
             Some(NormalizedOption {
                 label,
                 text,
-                explanation: object.get("explanation").and_then(value_text).filter(|value| !value.trim().is_empty()),
-                is_correct: object.get("isCorrect").is_some_and(truthy),
+                explanation: None,
+                is_correct: false,
             })
-        }).collect();
-    }
-    (0..10).filter_map(|index| {
-        let label = ((b'A' + index as u8) as char).to_string();
-        let lower = label.to_ascii_lowercase();
-        let text = row.get(&label).or_else(|| row.get(&lower)).and_then(value_text)?;
-        if text.trim().is_empty() { return None; }
-        Some(NormalizedOption { label, text, explanation: None, is_correct: false })
-    }).collect()
+        })
+        .collect()
 }
 
 fn option_label(value: Option<&Value>, index: usize) -> String {
-    let candidate = value.and_then(value_text).unwrap_or_default().trim().to_ascii_uppercase();
+    let candidate = value
+        .and_then(value_text)
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_uppercase();
     if candidate.len() == 1 && ('A'..='J').contains(&candidate.chars().next().unwrap_or(' ')) {
         candidate
     } else {
@@ -159,13 +198,34 @@ fn value_text(value: &Value) -> Option<String> {
 }
 
 fn string_list(value: Option<&Value>) -> Vec<String> {
-    let Some(value) = value else { return Vec::new() };
+    let Some(value) = value else {
+        return Vec::new();
+    };
     match value {
-        Value::Array(items) => items.iter().filter_map(value_text).filter(|text| !text.is_empty()).collect(),
-        Value::String(text) if text.trim().starts_with('[') => {
-            serde_json::from_str::<Value>(text).ok().map(|parsed| string_list(Some(&parsed))).unwrap_or_else(|| text.split(',').map(str::trim).filter(|part| !part.is_empty()).map(str::to_owned).collect())
-        }
-        _ => value_text(value).map(|text| text.split(',').map(str::trim).filter(|part| !part.is_empty()).map(str::to_owned).collect()).unwrap_or_default(),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(value_text)
+            .filter(|text| !text.is_empty())
+            .collect(),
+        Value::String(text) if text.trim().starts_with('[') => serde_json::from_str::<Value>(text)
+            .ok()
+            .map(|parsed| string_list(Some(&parsed)))
+            .unwrap_or_else(|| {
+                text.split(',')
+                    .map(str::trim)
+                    .filter(|part| !part.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            }),
+        _ => value_text(value)
+            .map(|text| {
+                text.split(',')
+                    .map(str::trim)
+                    .filter(|part| !part.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default(),
     }
 }
 
@@ -189,7 +249,10 @@ fn normalize_combination(value: &str) -> String {
 
 fn unique(values: Vec<String>) -> Vec<String> {
     let mut seen = BTreeSet::new();
-    values.into_iter().filter(|value| seen.insert(value.clone())).collect()
+    values
+        .into_iter()
+        .filter(|value| seen.insert(value.clone()))
+        .collect()
 }
 
 fn quarantine_reason(
@@ -199,14 +262,20 @@ fn quarantine_reason(
     correct: &BTreeSet<String>,
     combination_choices: &[String],
 ) -> Option<String> {
-    if question_text.trim().is_empty() { return Some("empty question text".into()); }
+    if question_text.trim().is_empty() {
+        return Some("empty question text".into());
+    }
     match response_type {
         None => Some("missing or unsupported response type".into()),
         Some(ResponseType::SingleCorrect | ResponseType::MultipleCorrect) => {
             let labels: Vec<_> = options.iter().map(|option| option.label.as_str()).collect();
             let unique_labels: BTreeSet<_> = labels.iter().copied().collect();
-            if labels.len() != unique_labels.len() { return Some("duplicate option labels".into()); }
-            if options.len() < 2 { return Some("choice question with fewer than two options".into()); }
+            if labels.len() != unique_labels.len() {
+                return Some("duplicate option labels".into());
+            }
+            if options.len() < 2 {
+                return Some("choice question with fewer than two options".into());
+            }
             if response_type == Some(ResponseType::MultipleCorrect) && correct.is_empty() {
                 return Some("MCQ without any correct option".into());
             }
@@ -216,12 +285,16 @@ fn quarantine_reason(
             None
         }
         Some(ResponseType::Combination) => {
-            if combination_choices.len() < 2 { return Some("combination question with fewer than two choices".into()); }
+            if combination_choices.len() < 2 {
+                return Some("combination question with fewer than two choices".into());
+            }
             let correct_combination: String = correct.iter().cloned().collect();
             if combination_choices
                 .iter()
                 .filter(|choice| choice.as_str() == correct_combination)
-                .count() != 1 {
+                .count()
+                != 1
+            {
                 return Some("combination question without exactly one correct choice".into());
             }
             None
