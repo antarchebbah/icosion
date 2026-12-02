@@ -4,7 +4,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 const ALGIERS_TAXONOMY_JSON: &str =
-    include_str!("../../data/reference/algiers/algiers_curriculum_taxonomy.json");
+    include_str!("../../question_snapshot/data/algiers/algiers_curriculum_taxonomy.json");
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
