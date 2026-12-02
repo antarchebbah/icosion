@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the Rust question identity/provenance projection with Python goldens."""
 from __future__ import annotations
-import argparse, json, subprocess, sys, tempfile
+import argparse, json, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / "question_snapshot"
