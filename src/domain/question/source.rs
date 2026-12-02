@@ -1,4 +1,9 @@
-use super::identity::{canonical_component, clinical_case_identity, question_identity};
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::identity::{clinical_case_identity, question_identity};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SourceSnapshot {
