@@ -28,7 +28,7 @@ pub fn import_documents(
             row_index: None,
             message: format!("invalid JSON: {error}"),
         })?;
-        let rows = extract_rows(decoded).map_err(|message| ImportError {
+        let rows = extract_rows(&decoded).map_err(|message| ImportError {
             source_path: source_path.clone(),
             row_index: None,
             message,
@@ -106,14 +106,18 @@ pub fn import_documents(
     })
 }
 
-fn extract_rows(document: Value) -> Result<Vec<Value>, String> {
+fn extract_rows(document: &Value) -> Result<Vec<Value>, String> {
     match document {
-        Value::Array(rows) => Ok(rows),
-        Value::Object(mut object) => match object.remove("questions") {
-            Some(Value::Array(rows)) => Ok(rows),
-            Some(_) => Err("document.questions must be an array".into()),
-            None => Err("document must be an array or contain a questions array".into()),
-        },
+        Value::Array(_) => Ok(super::normalize::extract_question_rows(document)),
+        Value::Object(object) => {
+            let has_questions = object.get("questions").is_some_and(Value::is_array)
+                || object.get("data").and_then(Value::as_object)
+                    .and_then(|data| data.get("questions")).is_some_and(Value::is_array);
+            if !has_questions {
+                return Err("document must be an array or contain a questions array".into());
+            }
+            Ok(super::normalize::extract_question_rows(document))
+        }
         _ => Err("document must be an array or contain a questions array".into()),
     }
 }
@@ -121,6 +125,21 @@ fn extract_rows(document: Value) -> Result<Vec<Value>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imports_nested_source_quiz_envelopes_and_preserves_bundle_metadata() {
+        let files = vec![(
+            "nested.json".into(),
+            r#"{"id":"bundle-7","name":"Algiers quiz","data":{"name":"Internal name","questions":[{"id":"q1","text":"Question"}]}}"#.into(),
+        )];
+        let batch = import_documents(&files, DuplicatePolicy::default()).unwrap();
+        assert_eq!(batch.questions.len(), 1);
+        let row = &batch.questions[0].payload;
+        assert_eq!(row["quizName"], "Internal name");
+        assert_eq!(row["sourceBundleId"], "bundle-7");
+        assert_eq!(row["sourceBundleName"], "Algiers quiz");
+        assert_eq!(row["sourceBundleOrdinal"], 0);
+    }
 
     #[test]
     fn imports_multiple_files_in_supplied_order_and_later_file_wins() {
