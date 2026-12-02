@@ -43,6 +43,7 @@ pub fn question_identity(source_authority: &str, external_id: &Value) -> Result<
 }
 
 /// Stable clinical-case identity compatible with the Python compiler.
+/// Source-key precedence and blank-value handling mirror the Python compiler.
 pub fn clinical_case_identity(
     source_authority: &str,
     external_case_id: &Value,
