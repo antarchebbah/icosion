@@ -501,3 +501,184 @@ mod tests {
         assert!(question_identity(AUTHORITY, &json!(null)).is_err());
     }
 }
+
+
+/// Canonical, database-independent content entities. These types mirror the
+/// published content contract, not SQLite row IDs. A later persistence adapter
+/// is responsible for assigning local integer keys.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalClinicalCase {
+    pub source_key: String,
+    pub revision_hash: String,
+    pub title: String,
+    pub vignette_text: Option<String>,
+    pub language: Option<String>,
+    pub declared_questions_count: Option<u32>,
+    pub media_url: Option<String>,
+}
+
+/// An answer option for MCQ/SCQ. Correctness is explicit; it is never inferred
+/// by the Rust domain model from option order or display labels.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalOption {
+    pub label: String,
+    pub text: String,
+    pub is_correct: bool,
+    pub order_index: u32,
+}
+
+/// A displayed combination answer, e.g. "A + C". The source option labels
+/// remain ordered and are not reconstructed from the combination string.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalCombinationChoice {
+    pub combination: String,
+    pub option_labels: Vec<String>,
+    pub is_correct: bool,
+    pub order_index: u32,
+}
+
+/// QROC/SAQ is a learner self-graded prompt in the current data contract.
+/// Model answers and key points are reference material, not auto-grading rules.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalShortAnswer {
+    pub model_answer: Option<String>,
+    pub key_points: Vec<String>,
+    pub grading_criteria: Option<Value>,
+    pub self_graded: bool,
+}
+
+/// A translation edge is created only from an explicit, validated source
+/// relationship. Similar text or matching external IDs do not create one.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct QuestionTranslationLink {
+    pub target_source_key: String,
+    pub target_language: String,
+    pub relationship_source: String,
+}
+
+/// A source membership is an occurrence, not part of durable question identity.
+/// This retains the same question appearing in multiple quiz collections.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct QuestionSourceMembership {
+    pub source_quiz_key: String,
+    pub collection_source_id: String,
+    pub ordinal: u32,
+    pub row_hash: Option<String>,
+}
+
+/// One immutable explanation payload. Its owner is represented by a separate
+/// question/option relationship so an explanation can be shared safely.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalExplanation {
+    pub text: String,
+    pub language: Option<String>,
+    pub format: String,
+}
+
+/// Canonical question content before local database IDs are assigned.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CanonicalQuestion {
+    pub source_key: String,
+    pub revision_hash: String,
+    pub text: String,
+    pub response_type: ResponseType,
+    pub language: Option<String>,
+    pub original_language: Option<String>,
+    pub content_language: Option<String>,
+    pub hint: Option<String>,
+    pub difficulty: Option<u8>,
+    pub clinical_case_source_key: Option<String>,
+    pub case_position: Option<u32>,
+    pub source_order_label: Option<String>,
+    pub options: Vec<CanonicalOption>,
+    pub combination_choices: Vec<CanonicalCombinationChoice>,
+    pub short_answer: Option<CanonicalShortAnswer>,
+    pub translations: Vec<QuestionTranslationLink>,
+    pub explanations: Vec<CanonicalExplanation>,
+    pub source_memberships: Vec<QuestionSourceMembership>,
+    pub category_source_key: String,
+    pub subcategory_source_key: String,
+}
+
+impl CanonicalQuestion {
+    /// Validate the closed response contract before persistence. This checks
+    /// structural invariants only; clinical correctness remains editorial.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.source_key.trim().is_empty() {
+            return Err("question source_key cannot be blank".into());
+        }
+        if self.revision_hash.trim().is_empty() {
+            return Err("question revision_hash cannot be blank".into());
+        }
+        if self.text.trim().is_empty() {
+            return Err("question text cannot be blank".into());
+        }
+        if self.category_source_key.trim().is_empty()
+            || self.subcategory_source_key.trim().is_empty()
+        {
+            return Err("question must resolve to a category and subcategory".into());
+        }
+        if self.case_position.is_some() != self.clinical_case_source_key.is_some() {
+            return Err("clinical case source key and case position must be set together".into());
+        }
+        let mut labels = std::collections::BTreeSet::new();
+        for option in &self.options {
+            let label = option.label.trim().to_ascii_uppercase();
+            if label.is_empty() || !labels.insert(label) {
+                return Err("answer option labels must be non-empty and unique".into());
+            }
+            if option.text.trim().is_empty() {
+                return Err("answer option text cannot be blank".into());
+            }
+        }
+        match self.response_type {
+            ResponseType::SingleCorrect => {
+                if self.options.len() < 2
+                    || self.options.iter().filter(|option| option.is_correct).count() != 1
+                {
+                    return Err("SCQ requires at least two options and exactly one correct option".into());
+                }
+                if !self.combination_choices.is_empty() || self.short_answer.is_some() {
+                    return Err("SCQ cannot contain combination or short-answer payloads".into());
+                }
+            }
+            ResponseType::MultipleCorrect => {
+                if self.options.len() < 2
+                    || !self.options.iter().any(|option| option.is_correct)
+                {
+                    return Err("MCQ requires at least two options and at least one correct option".into());
+                }
+                if !self.combination_choices.is_empty() || self.short_answer.is_some() {
+                    return Err("MCQ cannot contain combination or short-answer payloads".into());
+                }
+            }
+            ResponseType::Combination => {
+                if self.combination_choices.len() < 2
+                    || self.combination_choices.iter().filter(|choice| choice.is_correct).count() != 1
+                {
+                    return Err("combination requires at least two choices and exactly one correct choice".into());
+                }
+                if !self.options.is_empty() || self.short_answer.is_some() {
+                    return Err("combination cannot contain MCQ options or short-answer payloads".into());
+                }
+            }
+            ResponseType::ShortAnswer => {
+                if !self.options.is_empty()
+                    || !self.combination_choices.is_empty()
+                    || self.short_answer.as_ref().is_none_or(|answer| !answer.self_graded)
+                {
+                    return Err("SAQ must be self-graded and cannot contain choice options".into());
+                }
+            }
+        }
+        for link in &self.translations {
+            if link.target_source_key.trim().is_empty()
+                || link.target_language.trim().is_empty()
+                || link.relationship_source.trim().is_empty()
+            {
+                return Err("translation links require explicit target, language, and source".into());
+            }
+        }
+        Ok(())
+    }
+}
