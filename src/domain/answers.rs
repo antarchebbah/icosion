@@ -20,6 +20,7 @@ pub struct AnswerContract {
     pub correct_option_labels: Vec<String>,
     pub combination_choices: Vec<String>,
     pub saq_answers: Vec<String>,
+    pub saq_grading_criteria: Option<String>,
     pub reclassified_scq: bool,
     pub quarantine_reason: Option<String>,
 }
@@ -82,13 +83,16 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         }
     }
 
-    let hints = combination_choices.len();
+    let grading_criteria = row
+        .get("qrocGradingCriteria")
+        .and_then(value_text)
+        .filter(|value| !value.trim().is_empty());
     let quarantine_reason = quarantine_reason(
         response_type,
         row.get("text").or_else(|| row.get("question")).and_then(value_text).as_deref().unwrap_or(""),
         &options,
         &correct,
-        hints,
+        &combination_choices,
     );
 
     AnswerContract {
@@ -97,6 +101,7 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         correct_option_labels: correct.into_iter().collect(),
         combination_choices,
         saq_answers: saq_answers.into_iter().collect(),
+        saq_grading_criteria: grading_criteria,
         reclassified_scq,
         quarantine_reason,
     }
@@ -191,7 +196,7 @@ fn quarantine_reason(
     question_text: &str,
     options: &[NormalizedOption],
     correct: &BTreeSet<String>,
-    combination_count: usize,
+    combination_choices: &[String],
 ) -> Option<String> {
     if question_text.trim().is_empty() { return Some("empty question text".into()); }
     match response_type {
@@ -210,8 +215,11 @@ fn quarantine_reason(
             None
         }
         Some(ResponseType::Combination) => {
-            if combination_count < 2 { return Some("combination question with fewer than two choices".into()); }
-            if correct.is_empty() { return Some("combination question without exactly one correct choice".into()); }
+            if combination_choices.len() < 2 { return Some("combination question with fewer than two choices".into()); }
+            let correct_combination: String = correct.iter().cloned().collect();
+            if combination_choices.iter().filter(|choice| **choice == correct_combination).count() != 1 {
+                return Some("combination question without exactly one correct choice".into());
+            }
             None
         }
         Some(ResponseType::ShortAnswer) => None,
@@ -265,6 +273,7 @@ mod tests {
             "qrocKeyPoints":["Point 1","Point 2"],"qrocGradingCriteria":"Award marks"
         }));
         assert_eq!(qroc.saq_answers, vec!["Answer", "Point 1", "Point 2"]);
+        assert_eq!(qroc.saq_grading_criteria.as_deref(), Some("Award marks"));
         assert_eq!(qroc.options.len(), 0);
     }
 }
