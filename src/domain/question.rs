@@ -231,7 +231,6 @@ mod tests {
         CasePosition, ResponseType, SourceSnapshot, question_identity,
     };
     use serde_json::json;
-    use uuid::Uuid;
 
     const AUTHORITY: &str = "icosion-legacy-algiers";
 
@@ -278,11 +277,6 @@ mod tests {
 
     #[test]
     fn identity_matches_python_epoch_two_golden_value() {
-        let root = Uuid::new_v5(
-            &Uuid::NAMESPACE_URL,
-            b"urn:icosion:content-identity:v2",
-        );
-        let _namespace = Uuid::new_v5(&root, b"question");
         let expected = Uuid::parse_str("b19520f6-23bd-5303-a040-e539936ae6c5").unwrap();
         assert_eq!(question_identity(AUTHORITY, &json!("520468")).unwrap(), expected);
     }
