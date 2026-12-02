@@ -311,6 +311,8 @@ mod tests {
             .filter(|(_, collections)| collections.len() > 1)
             .map(|(id, _)| id.as_str())
             .collect();
+        let mut duplicate_ids = duplicate_ids;
+        duplicate_ids.sort_unstable();
         assert_eq!(
             duplicate_ids,
             vec!["520468", "520469", "520470", "520471", "520472"]
