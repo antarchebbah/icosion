@@ -192,7 +192,7 @@ pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
     LETTERS
         .iter()
         .enumerate()
-        .filter_map(|(index, letter)| {
+        .filter_map(|(_index, letter)| {
             let upper = (*letter as char).to_string();
             let lower = upper.to_lowercase();
             first_string(row.as_object()?, &[&upper, &lower]).map(|text| NormalizedOption {
@@ -322,7 +322,7 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     let text = tags.replace_all(&emphasis, "");
     let text = text.replace("&nbsp;", " ").replace('\u{a0}', " ");
     let text = if markdown {
-        text.into_owned()
+        text
     } else {
         Regex::new(r"\*\*|__|\*|_")
             .ok()?
