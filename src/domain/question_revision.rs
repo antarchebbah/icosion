@@ -280,7 +280,17 @@ mod tests {
         };
         let payload = question_revision_payload(&row, &answer, &context).unwrap();
         assert_eq!(payload["case"]["position"], 2);
-        assert!(payload["questionExplanations"].as_array().unwrap().is_empty());
-        assert!(payload["options"][0]["explanations"].as_array().unwrap().is_empty());
+        assert!(
+            payload["questionExplanations"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            payload["options"][0]["explanations"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
     }
 }
