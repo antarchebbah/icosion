@@ -175,7 +175,26 @@ impl SourceQuestion {
     /// Preserve the source's explicit case-group key. Do not derive a group
     /// from matching vignette text or from question order.
     pub fn clinical_case_source_id(&self) -> Option<&Value> {
-        self.case_id.as_ref().or(self.master_id.as_ref())
+        fn non_blank(value: &Value) -> bool {
+            match value {
+                Value::String(text) => !text.trim().is_empty(),
+                Value::Number(_) => true,
+                _ => false,
+            }
+        }
+
+        // Empty strings are common in non-case source rows. Treat them as
+        // absent, and prefer the explicit masterId relationship when present.
+        self.master_id
+            .as_ref()
+            .filter(|value| non_blank(value))
+            .or_else(|| self.case_id.as_ref().filter(|value| non_blank(value)))
+    }
+
+    pub fn is_clinical_case_member(&self) -> bool {
+        self.is_case_group_question == Some(true)
+            || self.is_master_case == Some(true)
+            || self.clinical_case_source_id().is_some()
     }
 
     pub fn clinical_case_identity(&self, source_authority: &str) -> Result<Option<Uuid>, String> {
@@ -311,12 +330,34 @@ mod tests {
         let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
         let question = &parsed.collections[0].data.questions[0];
         assert_eq!(question.clinical_case_source_id(), Some(&json!("520468")));
+        assert!(question.is_clinical_case_member());
         assert_eq!(
             question.parsed_case_position(),
             Some(CasePosition { position: 3, total: 5 })
         );
         assert!(question.clinical_case_identity(AUTHORITY).unwrap().is_some());
         assert_eq!(question.case_content, Some(json!("Shared vignette")));
+    }
+
+    #[test]
+    fn empty_case_fields_do_not_create_false_case_membership() {
+        let source = json!([{
+            "id": "collection",
+            "name": "Test",
+            "data": {
+                "questions": [{
+                    "id": "plain-question",
+                    "Cas": "",
+                    "casClinik": "",
+                    "isMasterCase": false,
+                    "isCaseGroupQuestion": false
+                }]
+            }
+        }]);
+        let parsed = SourceSnapshot::parse(&source.to_string()).unwrap();
+        let question = &parsed.collections[0].data.questions[0];
+        assert_eq!(question.clinical_case_source_id(), None);
+        assert!(!question.is_clinical_case_member());
     }
 
     #[test]
