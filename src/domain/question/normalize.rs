@@ -309,8 +309,8 @@ mod tests {
         });
         let options = extract_options(&row);
         assert_eq!(options[0].label, "B");
-        assert_eq!(options[0].is_correct, true);
-        assert_eq!(options[1].label, "B");
+        assert!(options[0].is_correct);
+        assert_eq!(options[1].label, "C");
         assert_eq!(infer_correct(&options).as_deref(), Some("B"));
     }
 
@@ -325,4 +325,29 @@ mod tests {
         assert_eq!(normalize_combination("c aB"), "ABC");
         assert_eq!(combination_list(&serde_json::json!(["AB", "BA", "C"])), vec!["AB", "C"]);
     }
+    #[test]
+    fn falls_back_to_suggestions_when_local_options_are_empty() {
+        let row = serde_json::json!({
+            "suggestionsLocal": [],
+            "suggestions": [{"id":"A","text":"Fallback","isCorrect":1}]
+        });
+        let options = extract_options(&row);
+        assert_eq!(options.len(), 1);
+        assert_eq!(options[0].text, "Fallback");
+        assert!(options[0].is_correct);
+    }
+
+    #[test]
+    fn invalid_option_labels_use_their_position() {
+        let row = serde_json::json!({
+            "suggestions": [
+                {"id":"bad","text":"First"},
+                {"id":"Z","text":"Second"}
+            ]
+        });
+        let options = extract_options(&row);
+        assert_eq!(options.iter().map(|option| option.label.as_str()).collect::<Vec<_>>(), vec!["A", "B"]);
+    }
+
+
 }
