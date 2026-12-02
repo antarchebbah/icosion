@@ -68,18 +68,25 @@ pub fn prepare_candidates(
     for (collection, ordinal, question) in snapshot.question_occurrences() {
         let identity = question_identity(source_authority, &question.id)?;
         let identity_string = identity.to_string();
-        *identity_occurrences.entry(identity_string.clone()).or_default() += 1;
+        *identity_occurrences
+            .entry(identity_string.clone())
+            .or_default() += 1;
 
         let external_question_id = match &question.id {
             Value::String(value) => value.clone(),
             other => other.to_string(),
         };
-        let response_type = question.source_type.as_deref().and_then(ResponseType::from_source);
+        let response_type = question
+            .source_type
+            .as_deref()
+            .and_then(ResponseType::from_source);
         let mut issues = Vec::new();
 
-        if question.text.as_ref().is_none_or(|value| {
-            value.as_str().is_none_or(|text| text.trim().is_empty())
-        }) {
+        if question
+            .text
+            .as_ref()
+            .is_none_or(|value| value.as_str().is_none_or(|text| text.trim().is_empty()))
+        {
             issues.push("missing_or_non_string_question_text".to_owned());
         }
         if response_type.is_none() {
@@ -98,7 +105,9 @@ pub fn prepare_candidates(
         }
 
         if let Some(kind) = response_type {
-            *by_response_type.entry(kind.as_code().to_owned()).or_default() += 1;
+            *by_response_type
+                .entry(kind.as_code().to_owned())
+                .or_default() += 1;
         }
         for issue in &issues {
             *by_issue.entry(issue.clone()).or_default() += 1;
@@ -125,7 +134,9 @@ pub fn prepare_candidates(
             response_type,
             language: question.language.clone(),
             clinical_case_source_key: case_identity.map(|id| id.to_string()),
-            case_position: question.parsed_case_position().map(|position| position.position),
+            case_position: question
+                .parsed_case_position()
+                .map(|position| position.position),
             raw_question,
             status,
             issues,
@@ -185,10 +196,7 @@ mod tests {
         assert_eq!(batch.audit.repeated_question_identities, 1);
         assert_eq!(batch.audit.ready_for_field_normalization, 2);
         assert_eq!(batch.audit.quarantined, 1);
-        assert_eq!(
-            batch.candidates[1].status,
-            CandidateStatus::Quarantined
-        );
+        assert_eq!(batch.candidates[1].status, CandidateStatus::Quarantined);
         assert_eq!(batch.candidates[0].collection_name, "A");
         assert_eq!(batch.candidates[2].collection_name, "B");
         assert_eq!(
