@@ -133,6 +133,16 @@ pub enum ResponseType {
 }
 
 impl ResponseType {
+    /// Canonical persisted code used by the existing content contract.
+    pub const fn as_code(self) -> &'static str {
+        match self {
+            Self::SingleCorrect => "scq",
+            Self::MultipleCorrect => "mcq",
+            Self::Combination => "combination",
+            Self::ShortAnswer => "saq",
+        }
+    }
+
     /// Normalize source labels without guessing when the source type is absent
     /// or unsupported.
     pub fn from_source(value: &str) -> Option<Self> {
