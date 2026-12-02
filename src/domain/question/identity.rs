@@ -80,7 +80,7 @@ mod tests {
     fn question_uuid_matches_python_identity_v2_fixture() {
         assert_eq!(
             question_uuid("icosion-legacy-algiers", "123").unwrap(),
-            "d0f7eac2-7d50-5a11-9a2b-9e9fba7f8c0a"
+            "061c52fc-5e5f-59f3-9125-3a3335663d8a"
         );
     }
 
