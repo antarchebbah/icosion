@@ -8,18 +8,12 @@ use uuid::Uuid;
 /// Identity epoch 2 namespaces, kept byte-for-byte compatible with
 /// question_snapshot/content_identity.py.
 fn question_namespace() -> Uuid {
-    let root = Uuid::new_v5(
-        &Uuid::NAMESPACE_URL,
-        b"urn:icosion:content-identity:v2",
-    );
+    let root = Uuid::new_v5(&Uuid::NAMESPACE_URL, b"urn:icosion:content-identity:v2");
     Uuid::new_v5(&root, b"question")
 }
 
 fn clinical_case_namespace() -> Uuid {
-    let root = Uuid::new_v5(
-        &Uuid::NAMESPACE_URL,
-        b"urn:icosion:content-identity:v2",
-    );
+    let root = Uuid::new_v5(&Uuid::NAMESPACE_URL, b"urn:icosion:content-identity:v2");
     Uuid::new_v5(&root, b"clinical-case")
 }
 
@@ -156,8 +150,9 @@ impl ResponseType {
             "qcs" | "scq" | "sba" | "single" | "singlechoice" | "singlebestanswer" => {
                 Some(Self::SingleCorrect)
             }
-            "qcm" | "mcq" | "multi" | "multiple" | "multiplechoice"
-            | "multiplecorrectchoice" => Some(Self::MultipleCorrect),
+            "qcm" | "mcq" | "multi" | "multiple" | "multiplechoice" | "multiplecorrectchoice" => {
+                Some(Self::MultipleCorrect)
+            }
             "combinaison" | "combination" => Some(Self::Combination),
             "qroc" | "saq" | "short" | "shortanswer" => Some(Self::ShortAnswer),
             _ => None,
@@ -208,8 +203,7 @@ impl SourceQuestion {
         let (position, total) = raw.split_once('/')?;
         let position = position.trim().parse::<u32>().ok()?;
         let total = total.trim().parse::<u32>().ok()?;
-        (position > 0 && total > 0 && position <= total)
-            .then_some(CasePosition { position, total })
+        (position > 0 && total > 0 && position <= total).then_some(CasePosition { position, total })
     }
 }
 
@@ -228,7 +222,9 @@ impl SourceSnapshot {
                 .map_err(|error| format!("invalid quiz collection at index {index}: {error}"))?;
             parsed.push(item);
         }
-        Ok(Self { collections: parsed })
+        Ok(Self {
+            collections: parsed,
+        })
     }
 
     pub fn question_count(&self) -> usize {
@@ -255,9 +251,7 @@ impl SourceSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        CasePosition, ResponseType, SourceSnapshot, question_identity,
-    };
+    use super::{CasePosition, ResponseType, SourceSnapshot, question_identity};
     use serde_json::json;
 
     const AUTHORITY: &str = "icosion-legacy-algiers";
@@ -278,7 +272,11 @@ mod tests {
         assert_eq!(parsed.collections.len(), 2);
         assert_eq!(parsed.question_count(), 4_170);
         assert_eq!(
-            parsed.collections.iter().map(|c| c.data.modules.len()).sum::<usize>(),
+            parsed
+                .collections
+                .iter()
+                .map(|c| c.data.modules.len())
+                .sum::<usize>(),
             53
         );
 
@@ -289,14 +287,21 @@ mod tests {
         let mut case_members = 0usize;
 
         for (collection, _, question) in parsed.question_occurrences() {
-            *types.entry(question.source_type.clone().unwrap_or_default()).or_default() += 1;
-            *languages.entry(question.language.clone().unwrap_or_default()).or_default() += 1;
+            *types
+                .entry(question.source_type.clone().unwrap_or_default())
+                .or_default() += 1;
+            *languages
+                .entry(question.language.clone().unwrap_or_default())
+                .or_default() += 1;
             let raw_id = question.id.to_string().trim_matches('"').to_owned();
             let canonical_id = question_identity(AUTHORITY, &question.id)
                 .expect("canonical question identity")
                 .to_string();
             if let Some(previous) = canonical_ids.insert(raw_id.clone(), canonical_id.clone()) {
-                assert_eq!(previous, canonical_id, "identity mismatch for duplicate {raw_id}");
+                assert_eq!(
+                    previous, canonical_id,
+                    "identity mismatch for duplicate {raw_id}"
+                );
             }
             occurrences
                 .entry(raw_id)
@@ -376,7 +381,9 @@ mod tests {
     #[test]
     fn identity_matches_python_epoch_two_golden_value() {
         assert_eq!(
-            question_identity(AUTHORITY, &json!("520468")).unwrap().to_string(),
+            question_identity(AUTHORITY, &json!("520468"))
+                .unwrap()
+                .to_string(),
             "b19520f6-23bd-5303-a040-e539936ae6c5"
         );
     }
@@ -403,9 +410,17 @@ mod tests {
         assert!(question.is_clinical_case_member());
         assert_eq!(
             question.parsed_case_position(),
-            Some(CasePosition { position: 3, total: 5 })
+            Some(CasePosition {
+                position: 3,
+                total: 5
+            })
         );
-        assert!(question.clinical_case_identity(AUTHORITY).unwrap().is_some());
+        assert!(
+            question
+                .clinical_case_identity(AUTHORITY)
+                .unwrap()
+                .is_some()
+        );
         assert_eq!(question.case_content, Some(json!("Shared vignette")));
     }
 
@@ -432,10 +447,22 @@ mod tests {
 
     #[test]
     fn all_four_source_types_are_distinct() {
-        assert_eq!(ResponseType::from_source("QCS"), Some(ResponseType::SingleCorrect));
-        assert_eq!(ResponseType::from_source("QCM"), Some(ResponseType::MultipleCorrect));
-        assert_eq!(ResponseType::from_source("Combinaison"), Some(ResponseType::Combination));
-        assert_eq!(ResponseType::from_source("QROC"), Some(ResponseType::ShortAnswer));
+        assert_eq!(
+            ResponseType::from_source("QCS"),
+            Some(ResponseType::SingleCorrect)
+        );
+        assert_eq!(
+            ResponseType::from_source("QCM"),
+            Some(ResponseType::MultipleCorrect)
+        );
+        assert_eq!(
+            ResponseType::from_source("Combinaison"),
+            Some(ResponseType::Combination)
+        );
+        assert_eq!(
+            ResponseType::from_source("QROC"),
+            Some(ResponseType::ShortAnswer)
+        );
         assert_eq!(ResponseType::from_source("QCS").unwrap().as_code(), "scq");
         assert_eq!(ResponseType::from_source("QCM").unwrap().as_code(), "mcq");
         assert_eq!(
