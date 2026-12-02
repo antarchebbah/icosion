@@ -31,7 +31,11 @@ pub struct ValidationIssue {
 pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     let response = [
-        "responseType", "response_type", "questionType", "question_type", "type",
+        "responseType",
+        "response_type",
+        "questionType",
+        "question_type",
+        "type",
     ]
     .iter()
     .find_map(|key| row.get(*key).and_then(Value::as_str))
@@ -57,7 +61,10 @@ pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
         });
     }
 
-    let mut labels = options.iter().map(|option| option.text.trim().to_lowercase()).collect::<Vec<_>>();
+    let mut labels = options
+        .iter()
+        .map(|option| option.text.trim().to_lowercase())
+        .collect::<Vec<_>>();
     if labels.iter().any(String::is_empty) {
         issues.push(ValidationIssue {
             code: "empty_option",
@@ -114,9 +121,11 @@ mod tests {
                 {"id":"B","text":"Option B","isCorrect":true}
             ]
         });
-        assert!(validate_question(&row).iter().any(|issue| {
-            issue.code == "incorrect_correct_option_count"
-        }));
+        assert!(
+            validate_question(&row)
+                .iter()
+                .any(|issue| { issue.code == "incorrect_correct_option_count" })
+        );
     }
 
     #[test]

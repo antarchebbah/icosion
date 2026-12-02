@@ -2,9 +2,7 @@
 
 use sqlx::{Connection, Row, SqliteConnection};
 
-use super::schema::{
-    CONTENT_SCHEMA_VERSION, CREATE_INDEXES_SQL, CREATE_TABLES_SQL,
-};
+use super::schema::{CONTENT_SCHEMA_VERSION, CREATE_INDEXES_SQL, CREATE_TABLES_SQL};
 
 /// Create the v10 content schema in an already-open SQLite connection.
 ///
@@ -34,9 +32,7 @@ pub async fn initialize_content_schema(
 }
 
 /// Verify the schema marker, core tables, FTS table and SQLite integrity.
-pub async fn verify_content_schema(
-    connection: &mut SqliteConnection,
-) -> Result<(), sqlx::Error> {
+pub async fn verify_content_schema(connection: &mut SqliteConnection) -> Result<(), sqlx::Error> {
     let version: i64 = sqlx::query_scalar("PRAGMA user_version")
         .fetch_one(&mut *connection)
         .await?;
@@ -47,7 +43,13 @@ pub async fn verify_content_schema(
         )));
     }
 
-    for table in ["questions", "question_options", "clinical_cases", "question_exam_occurrences", "questions_fts"] {
+    for table in [
+        "questions",
+        "question_options",
+        "clinical_cases",
+        "question_exam_occurrences",
+        "questions_fts",
+    ] {
         let exists: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?",
         )
@@ -93,9 +95,7 @@ mod tests {
 
     #[tokio::test]
     async fn initializes_and_verifies_an_in_memory_v10_database() {
-        let mut connection = SqliteConnection::connect("sqlite::memory:")
-            .await
-            .unwrap();
+        let mut connection = SqliteConnection::connect("sqlite::memory:").await.unwrap();
 
         initialize_content_schema(&mut connection).await.unwrap();
         verify_content_schema(&mut connection).await.unwrap();
@@ -109,9 +109,7 @@ mod tests {
 
     #[tokio::test]
     async fn schema_initialization_is_not_silently_repeatable() {
-        let mut connection = SqliteConnection::connect("sqlite::memory:")
-            .await
-            .unwrap();
+        let mut connection = SqliteConnection::connect("sqlite::memory:").await.unwrap();
 
         initialize_content_schema(&mut connection).await.unwrap();
         assert!(initialize_content_schema(&mut connection).await.is_err());

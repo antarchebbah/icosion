@@ -25,10 +25,10 @@ pub fn normalize_response_type(value: Option<&str>) -> Option<&'static str> {
         .collect();
 
     match compact.as_str() {
-        "qcm" | "mcq" | "multi" | "multiple" | "multiplechoice"
-        | "multiplecorrectchoice" => Some("mcq"),
-        "qcs" | "sba" | "scq" | "single" | "singlechoice"
-        | "singlebestanswer" => Some("scq"),
+        "qcm" | "mcq" | "multi" | "multiple" | "multiplechoice" | "multiplecorrectchoice" => {
+            Some("mcq")
+        }
+        "qcs" | "sba" | "scq" | "single" | "singlechoice" | "singlebestanswer" => Some("scq"),
         "qroc" | "saq" | "short" | "shortanswer" => Some("saq"),
         "combinaison" | "combination" => Some("combination"),
         _ => None,
@@ -66,19 +66,36 @@ fn push_question(
 ) {
     let mut row = item.clone();
     if let Some(name) = quiz_name.filter(|name| !name.trim().is_empty()) {
-        row.entry("quizName").or_insert_with(|| Value::String(name.to_owned()));
+        row.entry("quizName")
+            .or_insert_with(|| Value::String(name.to_owned()));
     }
     if let Some(bundle) = bundle {
         for (source, target) in [
-            ("id", "sourceBundleId"), ("name", "sourceBundleName"),
-            ("type", "sourceBundleType"), ("savedAt", "sourceBundleSavedAtMs"),
-            ("questionsCount", "sourceBundleQuestionsCount"), ("size", "sourceBundleSize"),
-            ("sourceAuthority", "sourceAuthority"), ("taxonomyAuthority", "taxonomyAuthority"),
+            ("id", "sourceBundleId"),
+            ("name", "sourceBundleName"),
+            ("type", "sourceBundleType"),
+            ("savedAt", "sourceBundleSavedAtMs"),
+            ("questionsCount", "sourceBundleQuestionsCount"),
+            ("size", "sourceBundleSize"),
+            ("sourceAuthority", "sourceAuthority"),
+            ("taxonomyAuthority", "taxonomyAuthority"),
             ("collectionAuthority", "collectionAuthority"),
         ] {
             if let Some(value) = bundle.get(source).filter(|value| !value.is_null()) {
-                let value = if matches!(source, "id" | "name" | "type" | "sourceAuthority" | "taxonomyAuthority" | "collectionAuthority") {
-                    Value::String(value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string()))
+                let value = if matches!(
+                    source,
+                    "id" | "name"
+                        | "type"
+                        | "sourceAuthority"
+                        | "taxonomyAuthority"
+                        | "collectionAuthority"
+                ) {
+                    Value::String(
+                        value
+                            .as_str()
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| value.to_string()),
+                    )
                 } else {
                     value.clone()
                 };
@@ -87,21 +104,28 @@ fn push_question(
         }
     }
     if let Some(ordinal) = ordinal {
-        row.entry("sourceBundleOrdinal").or_insert(Value::from(ordinal));
+        row.entry("sourceBundleOrdinal")
+            .or_insert(Value::from(ordinal));
     }
     rows.push(Value::Object(row));
 }
 
 fn add_envelope(envelope: &Map<String, Value>, rows: &mut Vec<Value>) -> bool {
     let data = envelope.get("data").and_then(Value::as_object);
-    let data_questions = data.and_then(|data| data.get("questions")).and_then(Value::as_array);
+    let data_questions = data
+        .and_then(|data| data.get("questions"))
+        .and_then(Value::as_array);
     let envelope_questions = envelope.get("questions").and_then(Value::as_array);
     let (questions, quiz_name) = if let Some(questions) = data_questions {
-        let name = data.and_then(|data| data.get("name")).and_then(value_string)
+        let name = data
+            .and_then(|data| data.get("name"))
+            .and_then(value_string)
             .or_else(|| envelope.get("name").and_then(value_string));
         (questions, name)
     } else if let Some(questions) = envelope_questions {
-        let name = envelope.get("quizName").and_then(value_string)
+        let name = envelope
+            .get("quizName")
+            .and_then(value_string)
             .or_else(|| envelope.get("name").and_then(value_string));
         (questions, name)
     } else {
@@ -110,7 +134,13 @@ fn add_envelope(envelope: &Map<String, Value>, rows: &mut Vec<Value>) -> bool {
 
     for (ordinal, item) in questions.iter().enumerate() {
         if let Some(item) = item.as_object() {
-            push_question(item, quiz_name.as_deref(), Some(envelope), Some(ordinal), rows);
+            push_question(
+                item,
+                quiz_name.as_deref(),
+                Some(envelope),
+                Some(ordinal),
+                rows,
+            );
         }
     }
     true
@@ -128,54 +158,73 @@ fn value_string(value: &Value) -> Option<String> {
 
 pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
     let local = row.get("suggestionsLocal").filter(|value| {
-        !value.is_null() && **value != Value::Bool(false)
+        !value.is_null()
+            && **value != Value::Bool(false)
             && !matches!(*value, Value::Array(items) if items.is_empty())
     });
-    let suggestions = local.or_else(|| row.get("suggestions"))
+    let suggestions = local
+        .or_else(|| row.get("suggestions"))
         .or_else(|| row.get("options"))
         .or_else(|| row.get("answers"))
         .or_else(|| row.get("choices"));
 
     if let Some(items) = suggestions.and_then(Value::as_array) {
-        return items.iter().take(LETTERS.len()).enumerate().filter_map(|(index, item)| {
-            let object = item.as_object()?;
-            let text = first_string(object, &["text", "label", "value", "content"])?;
-            let label = option_label(object.get("id"), index);
-            Some(NormalizedOption {
-                label,
-                text,
-                explanation: first_string(object, &["explanation"]),
-                is_correct: ["isCorrect", "is_correct", "correct"].iter()
-                    .any(|key| truthy_source_value(object.get(*key))),
+        return items
+            .iter()
+            .take(LETTERS.len())
+            .enumerate()
+            .filter_map(|(index, item)| {
+                let object = item.as_object()?;
+                let text = first_string(object, &["text", "label", "value", "content"])?;
+                let label = option_label(object.get("id"), index);
+                Some(NormalizedOption {
+                    label,
+                    text,
+                    explanation: first_string(object, &["explanation"]),
+                    is_correct: ["isCorrect", "is_correct", "correct"]
+                        .iter()
+                        .any(|key| truthy_source_value(object.get(*key))),
+                })
             })
-        }).collect();
+            .collect();
     }
 
-    LETTERS.iter().enumerate().filter_map(|(index, letter)| {
-        let upper = (*letter as char).to_string();
-        let lower = upper.to_lowercase();
-        first_string(row.as_object()?, &[&upper, &lower]).map(|text| NormalizedOption {
-            label: upper,
-            text,
-            explanation: None,
-            is_correct: false,
+    LETTERS
+        .iter()
+        .enumerate()
+        .filter_map(|(index, letter)| {
+            let upper = (*letter as char).to_string();
+            let lower = upper.to_lowercase();
+            first_string(row.as_object()?, &[&upper, &lower]).map(|text| NormalizedOption {
+                label: upper,
+                text,
+                explanation: None,
+                is_correct: false,
+            })
         })
-    }).collect()
+        .collect()
 }
 
 fn truthy_source_value(value: Option<&Value>) -> bool {
-    matches!(value, Some(Value::Bool(true))) || matches!(value, Some(Value::Number(number)) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
+    matches!(value, Some(Value::Bool(true)))
+        || matches!(value, Some(Value::Number(number)) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
         || matches!(value, Some(Value::String(text)) if text == "true" || text == "True")
 }
 
 fn first_string(object: &Map<String, Value>, keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|key| object.get(*key).and_then(value_string))
+    keys.iter()
+        .find_map(|key| object.get(*key).and_then(value_string))
 }
 
 fn option_label(value: Option<&Value>, index: usize) -> String {
-    let candidate = value.and_then(value_string).unwrap_or_default().to_uppercase();
-    if candidate.len() == 1 && candidate.as_bytes()[0].is_ascii_uppercase()
-        && (b'A'..=b'J').contains(&candidate.as_bytes()[0]) {
+    let candidate = value
+        .and_then(value_string)
+        .unwrap_or_default()
+        .to_uppercase();
+    if candidate.len() == 1
+        && candidate.as_bytes()[0].is_ascii_uppercase()
+        && (b'A'..=b'J').contains(&candidate.as_bytes()[0])
+    {
         candidate
     } else {
         (LETTERS[index] as char).to_string()
@@ -183,13 +232,17 @@ fn option_label(value: Option<&Value>, index: usize) -> String {
 }
 
 pub fn infer_correct(options: &[NormalizedOption]) -> Option<String> {
-    let labels = options.iter().filter(|option| option.is_correct)
-        .map(|option| option.label.as_str()).collect::<String>();
+    let labels = options
+        .iter()
+        .filter(|option| option.is_correct)
+        .map(|option| option.label.as_str())
+        .collect::<String>();
     (!labels.is_empty()).then_some(labels)
 }
 
 pub fn normalize_combination(value: &str) -> String {
-    let mut letters = value.chars()
+    let mut letters = value
+        .chars()
         .filter(|character| character.is_ascii_alphabetic())
         .map(|character| character.to_ascii_uppercase())
         .filter(|character| ('A'..='J').contains(character))
@@ -202,17 +255,21 @@ pub fn combination_list(value: &Value) -> Vec<String> {
     let parts: Vec<String> = match value {
         Value::Null => Vec::new(),
         Value::Array(items) => items.iter().filter_map(value_string).collect(),
-        other => value_string(other).map(|text| {
-            if text.starts_with('[') {
-                serde_json::from_str::<Vec<String>>(&text).unwrap_or_else(|_| vec![text])
-            } else {
-                text.split(',').map(str::to_owned).collect()
-            }
-        }).unwrap_or_default(),
+        other => value_string(other)
+            .map(|text| {
+                if text.starts_with('[') {
+                    serde_json::from_str::<Vec<String>>(&text).unwrap_or_else(|_| vec![text])
+                } else {
+                    text.split(',').map(str::to_owned).collect()
+                }
+            })
+            .unwrap_or_default(),
     };
     let mut result = Vec::new();
     for part in parts {
-        for token in part.split(|character: char| character.is_whitespace() || character == ',' || character == ';') {
+        for token in part.split(|character: char| {
+            character.is_whitespace() || character == ',' || character == ';'
+        }) {
             let normalized = normalize_combination(token);
             if !normalized.is_empty() && !result.contains(&normalized) {
                 result.push(normalized);
@@ -234,7 +291,9 @@ pub fn clean_to_pure_text(input: Option<&str>) -> Option<String> {
 
 fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     let input = input?;
-    if input.is_empty() { return Some(input.to_owned()); }
+    if input.is_empty() {
+        return Some(input.to_owned());
+    }
     let decoded = html_escape::decode_html_entities(input).to_string();
     let malformed = Regex::new(r"(?i)<> *p *>").ok()?;
     let decoded = malformed.replace_all(&decoded, "<p>");
@@ -254,7 +313,10 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
         let value = italic_open.replace_all(&value, "*");
         italic_close.replace_all(&value, "*").into_owned()
     } else {
-        Regex::new(r"(?is)</?(?:b|strong|i|em)\b[^>]*>").ok()?.replace_all(&text, "").into_owned()
+        Regex::new(r"(?is)</?(?:b|strong|i|em)\b[^>]*>")
+            .ok()?
+            .replace_all(&text, "")
+            .into_owned()
     };
     let tags = Regex::new(r"</?[a-zA-Z][^>]*>|<!--(?s:.*?)-->").ok()?;
     let text = tags.replace_all(&emphasis, "");
@@ -262,7 +324,10 @@ fn clean_markup(input: Option<&str>, markdown: bool) -> Option<String> {
     let text = if markdown {
         text.into_owned()
     } else {
-        Regex::new(r"\*\*|__|\*|_").ok()?.replace_all(&text, "").into_owned()
+        Regex::new(r"\*\*|__|\*|_")
+            .ok()?
+            .replace_all(&text, "")
+            .into_owned()
     };
     let mut lines = Vec::new();
     for line in text.lines() {
@@ -284,7 +349,10 @@ mod tests {
         assert_eq!(normalize_response_type(Some("Q.C.M.")), Some("mcq"));
         assert_eq!(normalize_response_type(Some("QCS")), Some("scq"));
         assert_eq!(normalize_response_type(Some("QROC")), Some("saq"));
-        assert_eq!(normalize_response_type(Some("combinaison")), Some("combination"));
+        assert_eq!(
+            normalize_response_type(Some("combinaison")),
+            Some("combination")
+        );
         assert_eq!(normalize_response_type(Some("clinical_case")), None);
         assert_eq!(normalize_response_type(None), None);
     }
@@ -320,14 +388,23 @@ mod tests {
 
     #[test]
     fn cleans_markup_and_entities() {
-        assert_eq!(clean_to_markdown(Some("<p>A &amp; B</p><p>C</p>")).as_deref(), Some("A & B\nC"));
-        assert_eq!(clean_to_pure_text(Some("<strong>Bold</strong> _x_")).as_deref(), Some("Bold x"));
+        assert_eq!(
+            clean_to_markdown(Some("<p>A &amp; B</p><p>C</p>")).as_deref(),
+            Some("A & B\nC")
+        );
+        assert_eq!(
+            clean_to_pure_text(Some("<strong>Bold</strong> _x_")).as_deref(),
+            Some("Bold x")
+        );
     }
 
     #[test]
     fn normalizes_combination_letters_and_deduplicates() {
         assert_eq!(normalize_combination("c aB"), "ABC");
-        assert_eq!(combination_list(&serde_json::json!(["AB", "BA", "C"])), vec!["AB", "C"]);
+        assert_eq!(
+            combination_list(&serde_json::json!(["AB", "BA", "C"])),
+            vec!["AB", "C"]
+        );
     }
     #[test]
     fn falls_back_to_suggestions_when_local_options_are_empty() {
@@ -350,10 +427,14 @@ mod tests {
             ]
         });
         let options = extract_options(&row);
-        assert_eq!(options.iter().map(|option| option.label.as_str()).collect::<Vec<_>>(), vec!["A", "B"]);
+        assert_eq!(
+            options
+                .iter()
+                .map(|option| option.label.as_str())
+                .collect::<Vec<_>>(),
+            vec!["A", "B"]
+        );
     }
-
-
 
     #[test]
     fn extracts_canonical_options_and_correctness_aliases() {
@@ -369,5 +450,4 @@ mod tests {
         assert!(options[0].is_correct);
         assert_eq!(options[1].text, "Second");
     }
-
 }

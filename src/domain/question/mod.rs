@@ -6,5 +6,5 @@ pub mod validation;
 
 pub mod schema;
 
-pub mod sqlite_schema;
 pub mod normalize;
+pub mod sqlite_schema;

@@ -111,8 +111,11 @@ fn extract_rows(document: &Value) -> Result<Vec<Value>, String> {
         Value::Array(_) => Ok(super::normalize::extract_question_rows(document)),
         Value::Object(object) => {
             let has_questions = object.get("questions").is_some_and(Value::is_array)
-                || object.get("data").and_then(Value::as_object)
-                    .and_then(|data| data.get("questions")).is_some_and(Value::is_array);
+                || object
+                    .get("data")
+                    .and_then(Value::as_object)
+                    .and_then(|data| data.get("questions"))
+                    .is_some_and(Value::is_array);
             if !has_questions {
                 return Err("document must be an array or contain a questions array".into());
             }
