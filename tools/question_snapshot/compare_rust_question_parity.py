@@ -55,7 +55,7 @@ def main():
         actual=json.loads(run.stdout)
     finally: expected_path.unlink(missing_ok=True)
     diffs=[]
-    if actual.get("totalOccurrences") != expected["totalOccurrences"]: diffs.append({"field":"totalOccurrences","expected":expected["totalOccurrences"],"actual":actual.get("totalOccurrences")})
+    if actual.get("totalOccurrences") != expected["totalOccurrences"] or len(actual.get("rows", [])) != len(expected["rows"]): diffs.append({"field":"totalOccurrences","expected":expected["totalOccurrences"],"actual":actual.get("totalOccurrences"),"actualRows":len(actual.get("rows", []))})
     for i,(want,got) in enumerate(zip(expected["rows"],actual.get("rows",[]))):
         for key,value in want.items():
             if got.get(key) != value: diffs.append({"row":i,"questionId":want["externalQuestionId"],"field":key,"expected":value,"actual":got.get(key)})
