@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
 /// Identity epoch 2 namespaces, kept byte-for-byte compatible with
@@ -36,8 +37,6 @@ pub fn canonical_component(value: &Value) -> Result<String, String> {
     }
     Ok(normalized)
 }
-
-use unicode_normalization::UnicodeNormalization;
 
 /// Stable question identity compatible with the existing identity epoch 2
 /// Python implementation. Collection ID and language are intentionally absent.
@@ -277,8 +276,10 @@ mod tests {
 
     #[test]
     fn identity_matches_python_epoch_two_golden_value() {
-        let expected = Uuid::parse_str("b19520f6-23bd-5303-a040-e539936ae6c5").unwrap();
-        assert_eq!(question_identity(AUTHORITY, &json!("520468")).unwrap(), expected);
+        assert_eq!(
+            question_identity(AUTHORITY, &json!("520468")).unwrap().to_string(),
+            "b19520f6-23bd-5303-a040-e539936ae6c5"
+        );
     }
 
     #[test]
