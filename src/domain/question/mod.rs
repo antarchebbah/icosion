@@ -1,4 +1,5 @@
+pub mod identity;
 pub mod source;
 
-// Preserve the domain-model public API while compiler modules are migrated.
+pub use identity::{canonical_component, clinical_case_identity, question_identity};
 pub use source::*;
