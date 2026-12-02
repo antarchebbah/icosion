@@ -263,6 +263,65 @@ mod tests {
     const AUTHORITY: &str = "icosion-legacy-algiers";
 
     #[test]
+    fn audits_reviewed_algiers_quizzes1_source_when_available() {
+        use std::collections::HashMap;
+
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("question_snapshot/data/algiers/algiers_quizzes1.json");
+        if !path.exists() {
+            // Small downstream builds may omit the large source fixture.
+            return;
+        }
+
+        let json = std::fs::read_to_string(path).expect("read Algiers source fixture");
+        let parsed = SourceSnapshot::parse(&json).expect("parse Algiers source fixture");
+        assert_eq!(parsed.collections.len(), 2);
+        assert_eq!(parsed.question_count(), 4_170);
+        assert_eq!(
+            parsed.collections.iter().map(|c| c.data.modules.len()).sum::<usize>(),
+            53
+        );
+
+        let mut types = HashMap::<String, usize>::new();
+        let mut languages = HashMap::<String, usize>::new();
+        let mut occurrences = HashMap::<String, Vec<String>>::new();
+        let mut case_members = 0usize;
+
+        for (collection, _, question) in parsed.question_occurrences() {
+            *types.entry(question.source_type.clone().unwrap_or_default()).or_default() += 1;
+            *languages.entry(question.language.clone().unwrap_or_default()).or_default() += 1;
+            occurrences
+                .entry(question.id.to_string().trim_matches('"').to_owned())
+                .or_default()
+                .push(collection.id.to_string().trim_matches('"').to_owned());
+            if question.is_clinical_case_member() {
+                case_members += 1;
+            }
+        }
+
+        assert_eq!(types.get("QCS"), Some(&2_195));
+        assert_eq!(types.get("QCM"), Some(&1_190));
+        assert_eq!(types.get("Combinaison"), Some(&527));
+        assert_eq!(types.get("QROC"), Some(&258));
+        assert_eq!(languages.get("fr"), Some(&4_170));
+        assert_eq!(case_members, 875);
+
+        let duplicate_ids: Vec<_> = occurrences
+            .iter()
+            .filter(|(_, collections)| collections.len() > 1)
+            .map(|(id, _)| id.as_str())
+            .collect();
+        assert_eq!(
+            duplicate_ids,
+            vec!["520468", "520469", "520470", "520471", "520472"]
+        );
+        for id in duplicate_ids {
+            assert_eq!(occurrences[id].len(), 2);
+            assert_ne!(occurrences[id][0], occurrences[id][1]);
+        }
+    }
+
+    #[test]
     fn parses_nested_collection_questions_and_keeps_provenance() {
         let source = json!([
             {
