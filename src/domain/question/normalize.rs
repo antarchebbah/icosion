@@ -196,8 +196,7 @@ pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
 
     LETTERS
         .iter()
-        .enumerate()
-        .filter_map(|(_index, letter)| {
+        .filter_map(|letter| {
             let upper = (*letter as char).to_string();
             let lower = upper.to_lowercase();
             first_string(row.as_object()?, &[&upper, &lower]).map(|text| NormalizedOption {
