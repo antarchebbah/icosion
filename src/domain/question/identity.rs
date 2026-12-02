@@ -54,7 +54,7 @@ pub fn question_source_id(row: &Value) -> Result<String, IdentityError> {
     let object = row.as_object().ok_or(IdentityError::InvalidType)?;
     for key in ["id", "sourceId", "source_id"] {
         if let Some(value) = object.get(key) {
-            if value.is_null() || value.as_str().is_some_and(|text| text.trim().is_empty()) {
+            if value.is_null() {
                 continue;
             }
             return canonical_component(value);
