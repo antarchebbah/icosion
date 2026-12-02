@@ -30,7 +30,7 @@ fn first_text(row: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| {
         let value = row.get(*key)?;
         let text = match value {
-            Value::String(text) => text.clone(),
+            Value::String(text) => text.replace('\\0', ""),
             Value::Number(number) => number.to_string(),
             _ => return None,
         };
