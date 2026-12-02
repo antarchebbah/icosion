@@ -392,7 +392,7 @@ mod tests {
 
     #[test]
     fn schema_contract_contains_all_python_v10_content_tables() {
-        let sql = CREATE_TABLES_SQL.join("\\n").to_ascii_lowercase();
+        let sql = CREATE_TABLES_SQL.join("\n").to_ascii_lowercase();
         for table in [
             "categories", "subcategories", "clinical_cases", "exam_sources",
             "exam_families", "exam_session_kinds", "exam_institutions",
