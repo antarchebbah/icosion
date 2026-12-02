@@ -3,11 +3,11 @@
 from __future__ import annotations
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / "question_snapshot"
 sys.path.insert(0, str(SNAPSHOT))
-from content_identity import ContentIdentityRegistry, question_uuid
-from question_helpers import extract_question_rows, normalize_response_type
+from content_identity import question_uuid
+from question_helpers import normalize_response_type
 import re
 
 def parse_position(value):
