@@ -39,85 +39,81 @@ pub fn normalize_response_type(value: Option<&str>) -> Option<&'static str> {
 /// metadata behavior. Non-object question entries are ignored.
 pub fn extract_question_rows(document: &Value) -> Vec<Value> {
     let mut rows = Vec::new();
-
-    let mut add_question = |item: &Map<String, Value>,
-                            quiz_name: Option<&str>,
-                            bundle: Option<&Map<String, Value>>,
-                            ordinal: Option<usize>| {
-        let mut row = item.clone();
-        if let Some(name) = quiz_name.filter(|name| !name.trim().is_empty()) {
-            row.entry("quizName").or_insert_with(|| Value::String(name.to_owned()));
-        }
-        if let Some(bundle) = bundle {
-            for (source, target) in [
-                ("id", "sourceBundleId"),
-                ("name", "sourceBundleName"),
-                ("type", "sourceBundleType"),
-                ("savedAt", "sourceBundleSavedAtMs"),
-                ("questionsCount", "sourceBundleQuestionsCount"),
-                ("size", "sourceBundleSize"),
-                ("sourceAuthority", "sourceAuthority"),
-                ("taxonomyAuthority", "taxonomyAuthority"),
-                ("collectionAuthority", "collectionAuthority"),
-            ] {
-                if let Some(value) = bundle.get(source).filter(|value| !value.is_null()) {
-                    let value = if matches!(source, "id" | "name" | "type" | "sourceAuthority" | "taxonomyAuthority" | "collectionAuthority") {
-                        Value::String(value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string()))
-                    } else {
-                        value.clone()
-                    };
-                    row.entry(target).or_insert(value);
-                }
-            }
-        }
-        if let Some(ordinal) = ordinal {
-            row.entry("sourceBundleOrdinal")
-                .or_insert(Value::from(ordinal));
-        }
-        rows.push(Value::Object(row));
-    };
-
-    let mut add_envelope = |envelope: &Map<String, Value>| -> bool {
-        let data = envelope.get("data").and_then(Value::as_object);
-        let data_questions = data.and_then(|data| data.get("questions")).and_then(Value::as_array);
-        let envelope_questions = envelope.get("questions").and_then(Value::as_array);
-        let (questions, quiz_name) = if let Some(questions) = data_questions {
-            let name = data.and_then(|data| data.get("name")).and_then(value_string)
-                .or_else(|| envelope.get("name").and_then(value_string));
-            (questions, name)
-        } else if let Some(questions) = envelope_questions {
-            let name = envelope.get("quizName").and_then(value_string)
-                .or_else(|| envelope.get("name").and_then(value_string));
-            (questions, name)
-        } else {
-            return false;
-        };
-
-        for (ordinal, item) in questions.iter().enumerate() {
-            if let Some(item) = item.as_object() {
-                add_question(item, quiz_name.as_deref(), Some(envelope), Some(ordinal));
-            }
-        }
-        true
-    };
-
     match document {
         Value::Array(items) => {
             for item in items {
                 if let Some(object) = item.as_object() {
-                    if !add_envelope(object) {
-                        add_question(object, None, None, None);
+                    if !add_envelope(object, &mut rows) {
+                        push_question(object, None, None, None, &mut rows);
                     }
                 }
             }
         }
         Value::Object(envelope) => {
-            add_envelope(envelope);
+            add_envelope(envelope, &mut rows);
         }
         _ => {}
     }
-
     rows
+}
+
+fn push_question(
+    item: &Map<String, Value>,
+    quiz_name: Option<&str>,
+    bundle: Option<&Map<String, Value>>,
+    ordinal: Option<usize>,
+    rows: &mut Vec<Value>,
+) {
+    let mut row = item.clone();
+    if let Some(name) = quiz_name.filter(|name| !name.trim().is_empty()) {
+        row.entry("quizName").or_insert_with(|| Value::String(name.to_owned()));
+    }
+    if let Some(bundle) = bundle {
+        for (source, target) in [
+            ("id", "sourceBundleId"), ("name", "sourceBundleName"),
+            ("type", "sourceBundleType"), ("savedAt", "sourceBundleSavedAtMs"),
+            ("questionsCount", "sourceBundleQuestionsCount"), ("size", "sourceBundleSize"),
+            ("sourceAuthority", "sourceAuthority"), ("taxonomyAuthority", "taxonomyAuthority"),
+            ("collectionAuthority", "collectionAuthority"),
+        ] {
+            if let Some(value) = bundle.get(source).filter(|value| !value.is_null()) {
+                let value = if matches!(source, "id" | "name" | "type" | "sourceAuthority" | "taxonomyAuthority" | "collectionAuthority") {
+                    Value::String(value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string()))
+                } else {
+                    value.clone()
+                };
+                row.entry(target).or_insert(value);
+            }
+        }
+    }
+    if let Some(ordinal) = ordinal {
+        row.entry("sourceBundleOrdinal").or_insert(Value::from(ordinal));
+    }
+    rows.push(Value::Object(row));
+}
+
+fn add_envelope(envelope: &Map<String, Value>, rows: &mut Vec<Value>) -> bool {
+    let data = envelope.get("data").and_then(Value::as_object);
+    let data_questions = data.and_then(|data| data.get("questions")).and_then(Value::as_array);
+    let envelope_questions = envelope.get("questions").and_then(Value::as_array);
+    let (questions, quiz_name) = if let Some(questions) = data_questions {
+        let name = data.and_then(|data| data.get("name")).and_then(value_string)
+            .or_else(|| envelope.get("name").and_then(value_string));
+        (questions, name)
+    } else if let Some(questions) = envelope_questions {
+        let name = envelope.get("quizName").and_then(value_string)
+            .or_else(|| envelope.get("name").and_then(value_string));
+        (questions, name)
+    } else {
+        return false;
+    };
+
+    for (ordinal, item) in questions.iter().enumerate() {
+        if let Some(item) = item.as_object() {
+            push_question(item, quiz_name.as_deref(), Some(envelope), Some(ordinal), rows);
+        }
+    }
+    true
 }
 
 fn value_string(value: &Value) -> Option<String> {
@@ -132,7 +128,7 @@ fn value_string(value: &Value) -> Option<String> {
 
 pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
     let suggestions = row.get("suggestionsLocal")
-        .filter(|value| !value.is_null() && value != &&Value::Bool(false))
+        .filter(|value| !value.is_null() && **value != Value::Bool(false))
         .or_else(|| row.get("suggestions"));
 
     if let Some(items) = suggestions.and_then(Value::as_array) {
@@ -162,7 +158,7 @@ pub fn extract_options(row: &Value) -> Vec<NormalizedOption> {
 }
 
 fn truthy_source_value(value: Option<&Value>) -> bool {
-    matches!(value, Some(Value::Bool(true)) | Some(Value::Number(_)))
+    matches!(value, Some(Value::Bool(true))) || matches!(value, Some(Value::Number(number)) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
         || matches!(value, Some(Value::String(text)) if text == "true" || text == "True")
 }
 
