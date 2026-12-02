@@ -354,4 +354,20 @@ mod tests {
     }
 
 
+
+    #[test]
+    fn extracts_canonical_options_and_correctness_aliases() {
+        let row = serde_json::json!({
+            "options": [
+                {"label":"First","correct":true},
+                {"value":"Second","is_correct":false}
+            ]
+        });
+        let options = extract_options(&row);
+        assert_eq!(options.len(), 2);
+        assert_eq!(options[0].text, "First");
+        assert!(options[0].is_correct);
+        assert_eq!(options[1].text, "Second");
+    }
+
 }
