@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::domain::question::{canonical_component, clinical_case_identity, question_identity};
 use crate::domain::revision::clinical_case_revision_hash;
@@ -98,7 +98,7 @@ fn vignette(row: &Value) -> Option<String> {
 }
 
 fn content_shaped_key(value: &str) -> bool {
-    contains_html_markup(Some(value)) || value.contains('\\n') || value.len() > 256
+    contains_html_markup(Some(value)) || value.contains('\\n') || value.chars().count() > 256
 }
 
 /// Resolve question-source-key -> canonical clinical-case UUID using only
