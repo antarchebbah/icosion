@@ -30,9 +30,15 @@ pub struct ValidationIssue {
 /// The accepted field aliases are deliberately conservative pending source fixtures.
 pub fn validate_question(row: &Value) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let response = ["responseType", "response_type", "questionType", "question_type", "type"]
-        .iter()
-        .find_map(|key| row.get(*key).and_then(Value::as_str));
+    let response = [
+        "responseType",
+        "response_type",
+        "questionType",
+        "question_type",
+        "type",
+    ]
+    .iter()
+    .find_map(|key| row.get(*key).and_then(Value::as_str));
 
     let Some(response) = response.and_then(ResponseType::parse) else {
         issues.push(ValidationIssue {
@@ -131,7 +137,10 @@ mod tests {
         assert_eq!(ResponseType::parse("QCS"), Some(ResponseType::Scq));
         assert_eq!(ResponseType::parse("SBA"), Some(ResponseType::Scq));
         assert_eq!(ResponseType::parse("QROC"), Some(ResponseType::Saq));
-        assert_eq!(ResponseType::parse("combinaison"), Some(ResponseType::Combination));
+        assert_eq!(
+            ResponseType::parse("combinaison"),
+            Some(ResponseType::Combination)
+        );
     }
 
     #[test]
@@ -152,7 +161,11 @@ mod tests {
             "type":"QCM",
             "options":[{"text":"A"},{"text":"B"}]
         });
-        assert!(validate_question(&row).iter().any(|issue| issue.code == "missing_correct_option"));
+        assert!(
+            validate_question(&row)
+                .iter()
+                .any(|issue| issue.code == "missing_correct_option")
+        );
     }
 
     #[test]

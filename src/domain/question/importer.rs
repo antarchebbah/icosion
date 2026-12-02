@@ -5,7 +5,9 @@ use sha2::{Digest, Sha256};
 
 use super::{
     identity::question_source_id,
-    models::{DuplicatePolicy, ImportedQuestion, ImportError, InputFileSummary, QuestionImportBatch},
+    models::{
+        DuplicatePolicy, ImportError, ImportedQuestion, InputFileSummary, QuestionImportBatch,
+    },
 };
 
 /// Import JSON documents in caller-supplied order.
@@ -34,8 +36,15 @@ pub fn import_documents(
 
         let row_count = rows.len();
         let digest = Sha256::digest(contents.as_bytes());
-        let sha256 = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-        inputs.push(InputFileSummary { source_path: source_path.clone(), row_count, sha256 });
+        let sha256 = digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        inputs.push(InputFileSummary {
+            source_path: source_path.clone(),
+            row_count,
+            sha256,
+        });
 
         for (row_index, payload) in rows.into_iter().enumerate() {
             let source_id = question_source_id(&payload).map_err(|error| ImportError {
@@ -64,7 +73,9 @@ pub fn import_documents(
                     return Err(ImportError {
                         source_path: source_path.clone(),
                         row_index: Some(row_index),
-                        message: format!("same-file conflicting revisions for question ID {source_id:?}"),
+                        message: format!(
+                            "same-file conflicting revisions for question ID {source_id:?}"
+                        ),
                     });
                 }
 
@@ -87,7 +98,12 @@ pub fn import_documents(
         }
     }
 
-    Ok(QuestionImportBatch { questions, inputs, duplicate_count, overridden_count })
+    Ok(QuestionImportBatch {
+        questions,
+        inputs,
+        duplicate_count,
+        overridden_count,
+    })
 }
 
 fn extract_rows(document: Value) -> Result<Vec<Value>, String> {
@@ -109,8 +125,14 @@ mod tests {
     #[test]
     fn imports_multiple_files_in_supplied_order_and_later_file_wins() {
         let files = vec![
-            ("first.json".into(), r#"[{"id":"q1","text":"old"},{"id":"q2","text":"keep"}]"#.into()),
-            ("second.json".into(), r#"[{"id":"q1","text":"corrected"}]"#.into()),
+            (
+                "first.json".into(),
+                r#"[{"id":"q1","text":"old"},{"id":"q2","text":"keep"}]"#.into(),
+            ),
+            (
+                "second.json".into(),
+                r#"[{"id":"q1","text":"corrected"}]"#.into(),
+            ),
         ];
         let batch = import_documents(&files, DuplicatePolicy::LaterInputWins).unwrap();
         assert_eq!(batch.questions.len(), 2);
@@ -130,15 +152,19 @@ mod tests {
 
     #[test]
     fn same_file_conflicts_fail_even_with_later_input_policy() {
-        let files = vec![
-            ("one.json".into(), r#"[{"id":"q1","text":"old"},{"id":"q1","text":"new"}]"#.into()),
-        ];
+        let files = vec![(
+            "one.json".into(),
+            r#"[{"id":"q1","text":"old"},{"id":"q1","text":"new"}]"#.into(),
+        )];
         assert!(import_documents(&files, DuplicatePolicy::LaterInputWins).is_err());
     }
 
     #[test]
     fn accepts_wrapped_questions_document() {
-        let files = vec![("wrapped.json".into(), r#"{"questions":[{"source_id":"q1"}]}"#.into())];
+        let files = vec![(
+            "wrapped.json".into(),
+            r#"{"questions":[{"source_id":"q1"}]}"#.into(),
+        )];
         let batch = import_documents(&files, DuplicatePolicy::default()).unwrap();
         assert_eq!(batch.questions.len(), 1);
     }

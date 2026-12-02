@@ -87,15 +87,33 @@ mod tests {
 
     #[test]
     fn accepts_supported_source_id_aliases_and_integer_ids() {
-        assert_eq!(question_source_id(&serde_json::json!({"source_id": " q-1 "})).unwrap(), "q-1");
-        assert_eq!(question_source_id(&serde_json::json!({"sourceId": 42})).unwrap(), "42");
+        assert_eq!(
+            question_source_id(&serde_json::json!({"source_id": " q-1 "})).unwrap(),
+            "q-1"
+        );
+        assert_eq!(
+            question_source_id(&serde_json::json!({"sourceId": 42})).unwrap(),
+            "42"
+        );
     }
 
     #[test]
     fn rejects_missing_boolean_float_and_blank_ids() {
-        assert_eq!(question_source_id(&serde_json::json!({"text": "x"})), Err(IdentityError::Missing));
-        assert_eq!(question_source_id(&serde_json::json!({"id": true})), Err(IdentityError::InvalidType));
-        assert_eq!(question_source_id(&serde_json::json!({"id": 1.5})), Err(IdentityError::InvalidType));
-        assert_eq!(question_source_id(&serde_json::json!({"id": "  "})), Err(IdentityError::Blank));
+        assert_eq!(
+            question_source_id(&serde_json::json!({"text": "x"})),
+            Err(IdentityError::Missing)
+        );
+        assert_eq!(
+            question_source_id(&serde_json::json!({"id": true})),
+            Err(IdentityError::InvalidType)
+        );
+        assert_eq!(
+            question_source_id(&serde_json::json!({"id": 1.5})),
+            Err(IdentityError::InvalidType)
+        );
+        assert_eq!(
+            question_source_id(&serde_json::json!({"id": "  "})),
+            Err(IdentityError::Blank)
+        );
     }
 }

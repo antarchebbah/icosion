@@ -40,7 +40,13 @@ pub struct ImportError {
 impl std::fmt::Display for ImportError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.row_index {
-            Some(index) => write!(f, "{} row {}: {}", self.source_path, index + 1, self.message),
+            Some(index) => write!(
+                f,
+                "{} row {}: {}",
+                self.source_path,
+                index + 1,
+                self.message
+            ),
             None => write!(f, "{}: {}", self.source_path, self.message),
         }
     }
