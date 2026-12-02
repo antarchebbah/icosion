@@ -90,7 +90,7 @@ mod tests {
     fn compaction_drops_nulls_normalizes_unicode_and_preserves_array_order() {
         let value = json!({
             "z": null,
-            "b": ["e\\u{301}", null, "second"],
+            "b": ["e\u{301}", null, "second"],
             "a": {"empty": null, "value": "café"}
         });
         let compacted = compact_revision_payload(&value);
