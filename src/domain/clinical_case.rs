@@ -75,12 +75,14 @@ impl ClinicalCaseIdentityRegistry {
 fn raw_case_key(row: &Value) -> Option<String> {
     ["masterId", "masterID", "clinicalCaseSourceKey", "clinical_case_source_key", "Cas", "cas"]
         .iter()
-        .find_map(|key| row.get(*key).and_then(|value| match value {
-            Value::String(text) => Some(text.replace('\\0', "").trim().to_owned()),
-            Value::Number(number) => Some(number.to_string()),
-            _ => None,
+        .find_map(|key| row.get(*key).and_then(|value| {
+            let text = match value {
+                Value::String(text) => text.replace('\\0', "").trim().to_owned(),
+                Value::Number(number) => number.to_string(),
+                _ => return None,
+            };
+            (!text.is_empty()).then_some(text)
         }))
-        .filter(|value| !value.is_empty())
 }
 
 fn vignette(row: &Value) -> Option<String> {
