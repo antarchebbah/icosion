@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / "question_snapshot"
 sys.path.insert(0, str(SNAPSHOT))
 from content_identity import question_uuid
-from question_helpers import normalize_response_type
+from question_helpers import normalize_response_type, extract_options, infer_correct, correct_letter_set, combination_list, string_list, first_string
 import re
 
 def parse_position(value):
@@ -16,6 +16,28 @@ def parse_position(value):
     if match: return {"position": int(match.group(1)), "total": int(match.group(2))}
     if value.strip().isdigit(): return {"position": int(value.strip()), "total": None}
     return None
+
+def python_answer_contract(q):
+    options = extract_options(q)
+    correct_text = q.get("Correct", q.get("correct"))
+    inferred = infer_correct(options)
+    correct = sorted(set(correct_letter_set(str(correct_text)) if correct_text is not None else correct_letter_set(inferred)))
+    correct.extend(sorted({option["label"] for option in options if option.get("isCorrect")} - set(correct)))
+    response_type = normalize_response_type(q.get("type"))
+    reclassified = response_type == "scq" and len(correct) > 1
+    if reclassified: response_type = "mcq"
+    combinations = combination_list(q.get("Hint", q.get("hint")))
+    answers = sorted(set(string_list(q.get("expectedAnswers")) + string_list(q.get("saqAnswers")) + string_list(q.get("qrocKeyPoints")) + string_list(q.get("qrocModelAnswer")) + ([str(correct_text).strip()] if correct_text is not None and str(correct_text).strip() not in ("", "-") else [])))
+    return {
+        "response_type": response_type,
+        "options": [{"label": option["label"], "text": option["text"], "explanation": option.get("explanation"), "is_correct": bool(option.get("isCorrect"))} for option in options],
+        "correct_option_labels": sorted(set(correct)),
+        "combination_choices": combinations,
+        "saq_answers": answers,
+        "saq_grading_criteria": first_string(q, "qrocGradingCriteria"),
+        "reclassified_scq": reclassified,
+        "quarantine_reason": None
+    }
 
 def python_projection(decoded):
     rows = []
@@ -35,7 +57,7 @@ def python_projection(decoded):
                 "responseType": normalize_response_type(q.get("type")),
                 "language": q.get("language"),
                 "clinicalCaseSourceKey": str(raw_case).strip() if raw_case is not None else None,
-                "casePosition": parse_position(q.get("casClinik"))
+                "casePosition": parse_position(q.get("casClinik")),\n                "answerContract": python_answer_contract(q)
             })
     return {"totalOccurrences":len(rows),"rows":rows}
 
