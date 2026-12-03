@@ -1,102 +1,75 @@
 # Rust question-domain reconciliation
 
-Status: architecture inspection complete; implementation has not yet been transplanted.
+Status: **the core domain/compiler foundations described here have been ported into the unified implementation on `main`**. This document is now a reconciliation record, not a pending migration plan.
 
-## Verified branch relationship
+## Branch history and current state
 
-Both feature branches descend from the same current `main` commit (`1715d4a1c7548849ebcd900051fb1962f89a311d`) and are not behind it.
+The historical branches remain available:
 
-- `feature/rust-question-compiler`: 51 commits ahead of main.
-- `feat/rust-question-domain-model`: 78 commits ahead of main.
+- `feat/rust-question-domain-model`
+- `feature/rust-question-compiler`
+- `integration/rust-question-unified`
 
-The domain-model branch has advanced since the earlier comparison, so use these current counts rather than the earlier 76-commit figure.
+They diverged from the current main line. Their histories should not be merged wholesale because both feature branches contain overlapping implementations and main has since evolved. The current implementation is in `main`, under a single `src/domain/question/` module tree, with shared domain behavior in `src/domain/`.
 
-## What each branch contributes
+## Consolidated ownership on main
 
-### Compiler branch — retain as the ingestion/compiler implementation
+### Source and identity
 
-- `question/identity.rs`: Python-compatible identity epoch 2 namespace constants, canonicalization, source IDs and UUID derivation.
-- `question/importer.rs` + `models.rs`: ordered source import, file hashes, duplicate policy and source provenance.
-- `question/normalize.rs`: source-envelope expansion, response-type aliases, options/correctness normalization and HTML cleanup.
-- `question/validation.rs`: normalized option and response validation.
-- `question/schema.rs` + `sqlite_schema.rs`: learner SQLite v10 DDL, indexes, initialization and schema verification.
-- `taxonomy.rs`: curriculum taxonomy parsing and stable taxonomy IDs.
+- `src/domain/question/identity.rs`: stable identity derivation and source ID handling.
+- `src/domain/question/source.rs`: source snapshot parsing, source collection/question DTOs, response types, and case position.
+- `src/domain/question/models.rs`: import/source metadata types.
+- `src/domain/question/importer.rs`: ordered source import, file metadata, duplicate handling, and explicit later-file precedence.
 
-The compiler migration document explicitly says that clinical-case grouping, taxonomy resolution in the full compiler, exam occurrence parsing, complete row mapping, manifest writing, quality reporting and full-corpus parity are not complete. The schema installer is not a complete snapshot writer.
+### Normalization and validation
 
-### Domain-model branch — retain as the canonical content model
+- `src/domain/question/normalize.rs`: source envelope expansion, response aliases, option/correctness extraction, and text cleanup.
+- `src/domain/question/validation.rs`: normalized response and option validation.
+- `src/domain/answers.rs`: canonical answer contracts, answer normalization, and quarantine reasons.
+- `src/domain/text.rs`: shared text cleanup.
+- `src/domain/normalization.rs`: preflight candidate/audit behavior.
 
-- `question.rs`: source snapshot parsing, source collection/question types, response type, case position, canonical question/option/case data and question identity helpers.
-- `answers.rs`: answer contracts, option normalization and quarantine reasons.
-- `clinical_case.rs`: case identity registry, alias resolution and grouping/aggregation.
-- `question_revision.rs` + `revision.rs`: canonical revision payloads and deterministic revision hashes.
-- `normalization.rs`: safe preflight candidate/audit records.
-- `text.rs`: shared text and markup cleanup.
-- `taxonomy.rs`: bundled Algiers taxonomy types and validation.
+### Canonical domain behavior
 
-## Required unified module tree
+- `src/domain/clinical_case.rs`: clinical-case identity, alias resolution, grouping, and aggregation.
+- `src/domain/question_revision.rs` and `src/domain/revision.rs`: canonical revision payloads and deterministic hashes.
+- `src/domain/taxonomy.rs`: bundled Algiers taxonomy parsing, validation, and stable IDs.
 
-Use one `src/domain/question/` directory and remove the competing file-module shape (`src/domain/question.rs`) only as part of the same atomic module migration.
+### SQLite infrastructure
 
-Proposed structure:
+- `src/domain/question/schema.rs`: SQLite content schema and version contract.
+- `src/domain/question/sqlite_schema.rs`: schema installation and verification.
 
-```text
-src/domain/
-  mod.rs
-  taxonomy.rs
-  question/
-    mod.rs
-    identity.rs
-    source.rs
-    model.rs
-    answers.rs
-    clinical_case.rs
-    revision.rs
-    question_revision.rs
-    normalization.rs
-    text.rs
-    importer.rs
-    import_models.rs
-    normalize.rs
-    validation.rs
-    schema.rs
-    sqlite_schema.rs
-```
+## Verified checks
 
-### Ownership and merge rules
+GitHub Actions run [#151](https://github.com/antarchebbah/icosion/actions/runs/47188391033) passed:
 
-1. **Identity:** consolidate to one implementation. The compiler branch's named namespace constants and identity-epoch documentation are the migration anchor. Compare every generated UUID against the domain-model implementation and Python before deleting either implementation. Never silently change identity epoch 2.
-2. **Source parsing:** move `SourceSnapshot`, `SourceCollection`, `CollectionData`, `SourceQuestion`, `ResponseType` and `CasePosition` from the domain branch's `question.rs` into `source.rs` (or `model.rs` if the types are not purely source DTOs).
-3. **Canonical content:** preserve the domain branch's canonical question, option, combination, short-answer, translation, membership, explanation and clinical-case structures in `model.rs`.
-4. **Answers and cases:** preserve `answers.rs` and `clinical_case.rs` behavior; adapt imports to the unified module. Do not replace these with the compiler's smaller validation enum.
-5. **Revisions and text:** preserve the domain branch's revision hashing and text helpers; make compiler normalization call the shared functions where semantics match, not maintain duplicate cleaners.
-6. **Import:** retain the compiler branch's ordered import, source-file hashes, duplicate handling and explicit `later-input-wins` overlay policy. Keep import DTOs distinct from canonical learner-domain entities.
-7. **SQLite:** retain the compiler branch's v10 schema and transactional verifier. Add row mapping/writer, FTS, manifest and quality reporting only after parity fixtures cover each source field.
-8. **Taxonomy:** keep one taxonomy implementation. Compare the two versions and use the version whose bundled taxonomy and stable IDs match the Python content pipeline.
+- Rust formatting.
+- Rust tests.
+- Clippy with warnings denied.
+- Python–Rust projection parity for 47,845 Algiers source occurrences across the two ordered source files.
 
-## Dependency reconciliation
+The parity projection verifies stable IDs, occurrence ordering/provenance, response type, language, clinical-case key/position, and normalized answer contracts. It does not yet verify every SQLite output table or the full publication pipeline.
 
-Current manifests differ:
+## Remaining gaps before Rust publication
 
-- Compiler branch: `sha2 = 0.11`, `sqlx = 0.9`, `regex`, `unicode-normalization`; it imports `uuid::Uuid` in `identity.rs` but its displayed `Cargo.toml` does not declare `uuid` directly. Verify and fix this before treating the branch as buildable.
-- Domain-model branch: `sha2 = 0.10`, `html-escape`, `unicode-normalization`, direct `uuid`; it does not yet declare the compiler's SQLx dependency.
+The following are still required before treating the Rust compiler as a production replacement for the Python builder:
 
-Integration decision: use one direct `uuid` dependency, one `sha2` version (prefer 0.11 if compatible with the existing toolchain and all code), and retain `sqlx 0.9` for the compiler's SQLite implementation. Retain `regex`, `html-escape` and `unicode-normalization` only where actual unified source uses them. Resolve all versions in one lockfile update and run the full workspace checks.
+1. Full taxonomy/category/subcategory resolution and diagnostics.
+2. Full clinical-case grouping, ordering, and whole-case quarantine.
+3. Exam occurrence parsing, source ownership, and provenance validation.
+4. Complete row mapping and transactional snapshot writer.
+5. Deterministic manifest and quality report generation.
+6. FTS population and parity.
+7. Publication gates: schema fingerprint, exact derived counts, contiguous case positions, foreign-key check, and SQLite quick check.
+8. Full persisted-table parity against the unchanged Python reference.
 
-## Atomic migration sequence
+## Rules for future ports
 
-1. Copy the reconciliation module skeleton into the integration branch.
-2. Move the domain-model `question.rs` into `question/source.rs` and `question/model.rs`, updating all imports in one commit.
-3. Move answers, clinical cases, revisions, normalization and text modules under `question/`; preserve public API through re-exports in `question/mod.rs`.
-4. Port compiler identity/import/normalization/validation/schema modules and resolve duplicate functions by explicit ownership above.
-5. Reconcile Cargo dependencies and compile.
-6. Add source fixtures and parity assertions before expanding row mapping.
-7. Implement remaining compiler phases: taxonomy/case resolution, exam parsing, complete SQL row writer, manifest, quality report.
-8. Run full Algiers corpus parity against the unchanged Python reference.
-
-## Stop conditions
-
-- Do not merge either feature branch into main.
-- Do not delete either feature branch.
-- Do not claim compiler parity from unit tests or schema initialization alone.
-- Do not publish Rust-generated packs until complete corpus parity, deterministic output, schema integrity and manifest checks pass.
+1. Keep one identity implementation and preserve identity epoch 2.
+2. Keep source DTOs distinct from canonical learner-domain entities.
+3. Preserve ordered imports and the reviewed `later-input-wins` policy for Algiers inputs.
+4. Preserve every source occurrence and its provenance even when multiple occurrences share one durable question ID.
+5. Do not infer union semantics for exam occurrences, tags, or metadata during a later-file override.
+6. Keep the Python compiler as the production reference until every publication gate above passes.
+7. Do not delete the historical feature branches as part of routine cleanup.
