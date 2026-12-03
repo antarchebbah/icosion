@@ -30,13 +30,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let external_id = &question.id;
                 let source_key =
                     question_identity("icosion-legacy-algiers", external_id)?.to_string();
-                let response_type_value = question
-                    .source_type
-                    .as_deref()
-                    .or_else(|| question.extra.get("Type").and_then(|value| value.as_str()));
-                let response_type = response_type_value
-                    .and_then(ResponseType::from_source)
-                    .map(|kind| kind.as_code());
+                let response_type = response_type_code(
+                    question.source_type.as_deref(),
+                    question.extra.get("Type"),
+                );
                 let case_key = question
                     .clinical_case_source_id()
                     .and_then(value_as_source_key);
@@ -97,5 +94,34 @@ fn value_as_source_key(value: &Value) -> Option<String> {
         Value::String(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
         Value::Number(number) => Some(number.to_string()),
         _ => None,
+    }
+}
+
+
+fn response_type_code(source_type: Option<&str>, legacy_type: Option<&Value>) -> Option<&'static str> {
+    // Match Python's `question.get("type") or question.get("Type")` fallback:
+    // an empty primary type must not mask a populated legacy field.
+    source_type
+        .filter(|value| !value.is_empty())
+        .or_else(|| legacy_type.and_then(Value::as_str))
+        .and_then(ResponseType::from_source)
+        .map(|kind| kind.as_code())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn falls_back_to_legacy_type_when_primary_type_is_empty() {
+        assert_eq!(response_type_code(Some(""), Some(&json!("QCM"))), Some("mcq"));
+    }
+
+    #[test]
+    fn keeps_a_nonempty_primary_type_over_legacy_type() {
+        assert_eq!(
+            response_type_code(Some("QCS"), Some(&json!("QCM"))),
+            Some("scq")
+        );
     }
 }
