@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use uuid::Uuid;
 
@@ -28,10 +28,43 @@ pub struct GeneralSubcategory {
 pub struct CurriculumModule {
     pub source_key: String,
     pub name: String,
+    #[serde(default, deserialize_with = "deserialize_study_level")]
     pub study_level: Option<u8>,
     pub order_index: u32,
     #[serde(default)]
     pub aliases: Vec<String>,
+}
+
+fn deserialize_study_level<'de, D>(deserializer: D) -> Result<Option<u8>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    match value {
+        None => Ok(None),
+        Some(serde_json::Value::Number(number)) => {
+            let level = number
+                .as_u64()
+                .and_then(|value| u8::try_from(value).ok())
+                .ok_or_else(|| {
+                    serde::de::Error::custom(
+                        "studyLevel must be a positive integer or null when supplied",
+                    )
+                })?;
+            Ok(Some(level))
+        }
+        Some(serde_json::Value::String(value)) => {
+            let level = value.trim().parse::<u8>().map_err(|_| {
+                serde::de::Error::custom(
+                    "studyLevel must be a positive integer or null when supplied",
+                )
+            })?;
+            Ok(Some(level))
+        }
+        Some(_) => Err(serde::de::Error::custom(
+            "studyLevel must be a positive integer or null when supplied",
+        )),
+    }
 }
 
 impl CurriculumTaxonomy {
@@ -62,10 +95,10 @@ impl CurriculumTaxonomy {
                 ));
             }
             if let Some(level) = module.study_level
-                && level == 0
+                && !(1..=6).contains(&level)
             {
                 return Err(format!(
-                    "module {} has unsupported study level {}",
+                    "module {} has unsupported study level {} (expected 1..=6)",
                     module.source_key, level
                 ));
             }
@@ -218,6 +251,44 @@ mod tests {
         let (module, inferred) = taxonomy.resolve("unknown", "Anatomie");
         assert_eq!(module, None);
         assert!(!inferred);
+    }
+
+    #[test]
+    fn accepts_positive_integer_study_levels_encoded_as_strings() {
+        let taxonomy = parse_taxonomy(
+            r#"{ 
+                "version": 1,
+                "description": "test",
+                "generalSubcategory": {"sourceKeySuffix": "general", "name": "General"},
+                "modules": [
+                    {"sourceKey":"module-a","name":"Anatomie","studyLevel":" 3 ","orderIndex":0}
+                ]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(taxonomy.modules[0].study_level, Some(3));
+    }
+
+    #[test]
+    fn rejects_invalid_or_out_of_range_study_levels() {
+        for study_level in ["true", "1.5", "\"abc\"", "0", "7"] {
+            let json = format!(
+                r#"{{
+                    "version": 1,
+                    "description": "test",
+                    "generalSubcategory": {{"sourceKeySuffix": "general", "name": "General"}},
+                    "modules": [
+                        {{"sourceKey":"module-a","name":"Anatomie","studyLevel":{study_level},"orderIndex":0}}
+                    ]
+                }}"#
+            );
+
+            assert!(
+                parse_taxonomy(&json).is_err(),
+                "study level {study_level} should be rejected"
+            );
+        }
     }
 
     #[test]
