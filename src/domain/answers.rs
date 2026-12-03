@@ -86,10 +86,10 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         .get("Correct")
         .or_else(|| row.get("correct"))
         .and_then(value_text)
+        && correct.trim() != "-"
+        && !correct.trim().is_empty()
     {
-        if correct.trim() != "-" && !correct.trim().is_empty() {
-            saq_answers.insert(correct.trim().to_owned());
-        }
+        saq_answers.insert(correct.trim().to_owned());
     }
 
     let grading_criteria = row
