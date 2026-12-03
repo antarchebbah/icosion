@@ -255,8 +255,8 @@ impl SourceSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::{CasePosition, ResponseType, SourceSnapshot};
     use super::super::identity::question_identity;
+    use super::{CasePosition, ResponseType, SourceSnapshot};
     use serde_json::json;
 
     const AUTHORITY: &str = "icosion-legacy-algiers";
