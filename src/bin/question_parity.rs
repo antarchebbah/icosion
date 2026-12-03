@@ -115,7 +115,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "rows": rows
     });
     serde_json::to_writer_pretty(io::stdout().lock(), &output)?;
-    io::stdout().write_all(b"\\n")?;
+    io::stdout().write_all(b"\n")?;
     Ok(())
 }
 
