@@ -95,7 +95,6 @@ fn value_as_source_key(value: &Value) -> Option<String> {
     }
 }
 
-
 fn response_type_code(
     source_type: Option<&str>,
     legacy_type: Option<&Value>,
