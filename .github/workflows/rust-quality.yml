@@ -45,3 +45,14 @@ jobs:
 
       - name: Run Clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Compare Rust and Python Algiers question contracts
+        run: |
+          cargo run --locked --bin question_parity -- \
+            question_snapshot/data/algiers/algiers_quizzes1.json \
+            question_snapshot/data/algiers/algiers_quizzes2.json \
+            > "$RUNNER_TEMP/rust-question-parity.json"
+          python question_snapshot/compare_question_parity.py \
+            --rust-output "$RUNNER_TEMP/rust-question-parity.json" \
+            question_snapshot/data/algiers/algiers_quizzes1.json \
+            question_snapshot/data/algiers/algiers_quizzes2.json
