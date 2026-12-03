@@ -215,9 +215,8 @@ fn strip_markup(input: &str, markdown: bool) -> String {
                         output.push_str(&alt);
                     }
                 }
-                cursor += end + 1;
-                continue;
-            }
+            cursor += end + 1;
+            continue;
         }
         let ch = input[cursor..]
             .chars()
