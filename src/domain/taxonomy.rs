@@ -82,8 +82,16 @@ impl CurriculumTaxonomy {
 
     /// Match exact source keys first, then unique normalized names or aliases.
     /// Ambiguous aliases are deliberately left unresolved instead of guessing.
-    pub fn resolve(&self, source_key: &str, source_name: &str) -> (Option<&CurriculumModule>, bool) {
-        if let Some(module) = self.modules.iter().find(|module| module.source_key == source_key) {
+    pub fn resolve(
+        &self,
+        source_key: &str,
+        source_name: &str,
+    ) -> (Option<&CurriculumModule>, bool) {
+        if let Some(module) = self
+            .modules
+            .iter()
+            .find(|module| module.source_key == source_key)
+        {
             return (Some(module), false);
         }
 
@@ -154,9 +162,12 @@ mod tests {
         assert_eq!(taxonomy.version, 2);
         assert_eq!(taxonomy.modules.len(), 50);
         assert_eq!(taxonomy.general_subcategory.name, "General");
-        assert!(taxonomy.modules.iter().all(|module| {
-            module.study_level.is_some_and(|level| level > 0)
-        }));
+        assert!(
+            taxonomy
+                .modules
+                .iter()
+                .all(|module| { module.study_level.is_some_and(|level| level > 0) })
+        );
     }
 
     #[test]
@@ -175,7 +186,10 @@ mod tests {
         .unwrap();
 
         let (module, inferred) = taxonomy.resolve("module-a", "Neuro");
-        assert_eq!(module.map(|item| item.source_key.as_str()), Some("module-a"));
+        assert_eq!(
+            module.map(|item| item.source_key.as_str()),
+            Some("module-a")
+        );
         assert!(!inferred);
 
         let (module, inferred) = taxonomy.resolve("unknown", "CARDIO");
