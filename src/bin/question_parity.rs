@@ -30,10 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let external_id = &question.id;
                 let source_key =
                     question_identity("icosion-legacy-algiers", external_id)?.to_string();
-                let response_type = response_type_code(
-                    question.source_type.as_deref(),
-                    question.extra.get("Type"),
-                );
+                let response_type =
+                    response_type_code(question.source_type.as_deref(), question.extra.get("Type"));
                 let case_key = question
                     .clinical_case_source_id()
                     .and_then(value_as_source_key);
@@ -98,7 +96,10 @@ fn value_as_source_key(value: &Value) -> Option<String> {
 }
 
 
-fn response_type_code(source_type: Option<&str>, legacy_type: Option<&Value>) -> Option<&'static str> {
+fn response_type_code(
+    source_type: Option<&str>,
+    legacy_type: Option<&Value>,
+) -> Option<&'static str> {
     // Match Python's `question.get("type") or question.get("Type")` fallback:
     // an empty primary type must not mask a populated legacy field.
     source_type
@@ -114,7 +115,10 @@ mod tests {
 
     #[test]
     fn falls_back_to_legacy_type_when_primary_type_is_empty() {
-        assert_eq!(response_type_code(Some(""), Some(&json!("QCM"))), Some("mcq"));
+        assert_eq!(
+            response_type_code(Some(""), Some(&json!("QCM"))),
+            Some("mcq")
+        );
     }
 
     #[test]
