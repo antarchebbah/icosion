@@ -243,7 +243,12 @@ fn correct_letter_set(value: Option<&str>) -> BTreeSet<String> {
 }
 
 fn normalize_combination(value: &str) -> String {
-    let letters = correct_letter_set(Some(value));
+    let mut letters = value
+        .chars()
+        .map(|character| character.to_ascii_uppercase())
+        .filter(|character| ('A'..='J').contains(character))
+        .collect::<Vec<_>>();
+    letters.sort_unstable();
     letters.into_iter().collect()
 }
 
@@ -337,6 +342,18 @@ mod tests {
         assert_eq!(contract.response_type.unwrap().as_code(), "mcq");
         assert!(contract.reclassified_scq);
         assert_eq!(contract.correct_option_labels, vec!["A", "B"]);
+    }
+
+    #[test]
+    fn preserves_repeated_letters_in_combination_choices() {
+        let combination = normalize_answer_contract(&json!({
+            "type": "combination",
+            "Hint": ["BBE", "ACC", "CCE", "BCC"]
+        }));
+        assert_eq!(
+            combination.combination_choices,
+            vec!["BBE", "ACC", "CCE", "BCC"]
+        );
     }
 
     #[test]
