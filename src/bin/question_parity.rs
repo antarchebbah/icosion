@@ -10,82 +10,112 @@ use icosion::domain::{
 use serde_json::{Value, json};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let input = env::args()
-        .nth(1)
-        .ok_or("usage: question_parity <source.json>")?;
-    let source = fs::read_to_string(input)?;
-    let snapshot = SourceSnapshot::parse(&source)?;
-    let decoded: Value = serde_json::from_str(&source)?;
-    let collections = decoded
-        .as_array()
-        .ok_or("source root must be an array of collections")?;
-    let mut rows = Vec::with_capacity(snapshot.question_count());
-
-    for (collection_index, collection) in collections.iter().enumerate() {
-        let data = collection
-            .get("data")
-            .and_then(Value::as_object)
-            .ok_or("collection data must be an object")?;
-        let questions = data
-            .get("questions")
-            .and_then(Value::as_array)
-            .ok_or("collection questions must be an array")?;
-
-        for (ordinal, question) in questions.iter().enumerate() {
-            if !question.is_object() {
-                continue;
-            }
-            let external_id = question.get("id").ok_or("question missing id")?;
-            let source_key = question_identity("icosion-legacy-algiers", external_id)?.to_string();
-            let response_type = question
-                .get("type")
-                .and_then(Value::as_str)
-                .and_then(ResponseType::from_source)
-                .map(|kind| kind.as_code());
-            let case_key = [
-                "masterId",
-                "masterID",
-                "clinicalCaseSourceKey",
-                "clinical_case_source_key",
-                "Cas",
-                "cas",
-            ]
-            .iter()
-            .find_map(|key| {
-                question.get(*key).and_then(|value| match value {
-                    Value::String(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
-                    Value::Number(number) => Some(number.to_string()),
-                    _ => None,
-                })
-            });
-            let position = question
-                .get("casClinik")
-                .and_then(Value::as_str)
-                .and_then(parse_position)
-                .map(|(position, total)| json!({"position": position, "total": total}));
-            let mut answer = serde_json::to_value(normalize_answer_contract(question))?;
-            if let Some(fields) = answer.as_object_mut() {
-                fields.remove("quarantine_reason");
-            }
-            rows.push(json!({
-                "questionSourceKey": source_key,
-                "externalQuestionId": external_id,
-                "collectionIndex": collection_index,
-                "collectionSourceId": collection.get("id"),
-                "collectionName": collection.get("name"),
-                "sourceOrdinal": ordinal,
-                "responseType": response_type,
-                "language": question.get("language"),
-                "clinicalCaseSourceKey": case_key,
-                "casePosition": position,
-                "answerContract": answer
-            }));
-        }
+    let inputs: Vec<String> = env::args().skip(1).collect();
+    if inputs.is_empty() {
+        return Err("usage: question_parity <source.json> [<source.json> ...]".into());
     }
 
-    let output = json!({"totalOccurrences": rows.len(), "rows": rows});
+    let mut rows = Vec::new();
+    let mut source_files = Vec::with_capacity(inputs.len());
+
+    for (source_file_index, input) in inputs.iter().enumerate() {
+        let source = fs::read_to_string(input)?;
+        let snapshot = SourceSnapshot::parse(&source)?;
+        let decoded: Value = serde_json::from_str(&source)?;
+        let collections = decoded
+            .as_array()
+            .ok_or("source root must be an array of collections")?;
+        let file_start = rows.len();
+
+        for (collection_index, collection) in collections.iter().enumerate() {
+            let data = collection
+                .get("data")
+                .and_then(Value::as_object)
+                .ok_or("collection data must be an object")?;
+            let questions = data
+                .get("questions")
+                .and_then(Value::as_array)
+                .ok_or("collection questions must be an array")?;
+
+            for (ordinal, question) in questions.iter().enumerate() {
+                if !question.is_object() {
+                    continue;
+                }
+                let external_id = question.get("id").ok_or("question missing id")?;
+                let source_key =
+                    question_identity("icosion-legacy-algiers", external_id)?.to_string();
+                let response_type = question
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .and_then(ResponseType::from_source)
+                    .map(|kind| kind.as_code());
+                let case_key = [
+                    "masterId",
+                    "masterID",
+                    "clinicalCaseSourceKey",
+                    "clinical_case_source_key",
+                    "Cas",
+                    "cas",
+                ]
+                .iter()
+                .find_map(|key| {
+                    question.get(*key).and_then(|value| match value {
+                        Value::String(text) if !text.trim().is_empty() => {
+                            Some(text.trim().to_owned())
+                        }
+                        Value::Number(number) => Some(number.to_string()),
+                        _ => None,
+                    })
+                });
+                let position = question
+                    .get("casClinik")
+                    .and_then(Value::as_str)
+                    .and_then(parse_position)
+                    .map(|(position, total)| json!({"position": position, "total": total}));
+                let mut answer = serde_json::to_value(normalize_answer_contract(question))?;
+                if let Some(fields) = answer.as_object_mut() {
+                    fields.remove("quarantine_reason");
+                }
+                rows.push(json!({
+                    "sourceFileIndex": source_file_index,
+                    "sourceFile": input,
+                    "questionSourceKey": source_key,
+                    "externalQuestionId": external_id,
+                    "collectionIndex": collection_index,
+                    "collectionSourceId": collection.get("id"),
+                    "collectionName": collection.get("name"),
+                    "sourceOrdinal": ordinal,
+                    "responseType": response_type,
+                    "language": question.get("language"),
+                    "clinicalCaseSourceKey": case_key,
+                    "casePosition": position,
+                    "answerContract": answer
+                }));
+            }
+        }
+
+        let emitted = rows.len() - file_start;
+        if emitted != snapshot.question_count() {
+            return Err(format!(
+                "source occurrence mismatch for {input}: emitted {emitted}, snapshot {}",
+                snapshot.question_count()
+            )
+            .into());
+        }
+        source_files.push(json!({
+            "index": source_file_index,
+            "path": input,
+            "questionOccurrences": emitted
+        }));
+    }
+
+    let output = json!({
+        "totalOccurrences": rows.len(),
+        "sourceFiles": source_files,
+        "rows": rows
+    });
     serde_json::to_writer_pretty(io::stdout().lock(), &output)?;
-    io::stdout().write_all(b"\n")?;
+    io::stdout().write_all(b"\\n")?;
     Ok(())
 }
 
