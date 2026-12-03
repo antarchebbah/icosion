@@ -30,9 +30,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let external_id = &question.id;
                 let source_key =
                     question_identity("icosion-legacy-algiers", external_id)?.to_string();
-                let response_type = question
+                let response_type_value = question
                     .source_type
                     .as_deref()
+                    .or_else(|| {
+                        question
+                            .extra
+                            .get("Type")
+                            .and_then(|value| value.as_str())
+                    });
+                let response_type = response_type_value
                     .and_then(ResponseType::from_source)
                     .map(|kind| kind.as_code());
                 let case_key = question
