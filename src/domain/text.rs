@@ -167,54 +167,54 @@ fn strip_markup(input: &str, markdown: bool) -> String {
         if input[cursor..].starts_with('<')
             && let Some(end) = input[cursor..].find('>')
         {
-                let raw = &input[cursor + 1..cursor + end];
-                let trimmed = raw.trim();
-                let closing = trimmed.starts_with('/');
-                let self_closing = trimmed.ends_with('/');
-                let tag_body = trimmed.trim_start_matches('/').trim_end_matches('/').trim();
-                let tag = tag_body
-                    .split(|ch: char| ch.is_whitespace() || ch == '/')
-                    .next()
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                let attrs = &tag_body[tag.len()..];
-                if tag == "script" || tag == "style" {
-                    if closing {
-                        ignored_depth = ignored_depth.saturating_sub(1);
-                    } else if !self_closing {
-                        ignored_depth += 1;
-                    }
-                } else if ignored_depth == 0 {
-                    if closing {
-                        if BLOCK_TAGS.contains(&tag.as_str()) || tag == "li" {
-                            output.push('\n');
-                        } else if markdown && (tag == "b" || tag == "strong") {
-                            output.push_str("**");
-                        } else if markdown && (tag == "i" || tag == "em") {
-                            output.push('*');
-                        }
-                    } else if tag == "br" || BLOCK_TAGS.contains(&tag.as_str()) {
+            let raw = &input[cursor + 1..cursor + end];
+            let trimmed = raw.trim();
+            let closing = trimmed.starts_with('/');
+            let self_closing = trimmed.ends_with('/');
+            let tag_body = trimmed.trim_start_matches('/').trim_end_matches('/').trim();
+            let tag = tag_body
+                .split(|ch: char| ch.is_whitespace() || ch == '/')
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let attrs = &tag_body[tag.len()..];
+            if tag == "script" || tag == "style" {
+                if closing {
+                    ignored_depth = ignored_depth.saturating_sub(1);
+                } else if !self_closing {
+                    ignored_depth += 1;
+                }
+            } else if ignored_depth == 0 {
+                if closing {
+                    if BLOCK_TAGS.contains(&tag.as_str()) || tag == "li" {
                         output.push('\n');
-                    } else if tag == "li" {
-                        output.push_str("\n- ");
-                    } else if tag == "td" || tag == "th" {
-                        let current = output.rsplit('\n').next().unwrap_or("");
-                        if !current
-                            .trim_matches(|ch| ch == ' ' || ch == '|' || ch == '\t')
-                            .is_empty()
-                        {
-                            output.push_str(" | ");
-                        }
                     } else if markdown && (tag == "b" || tag == "strong") {
                         output.push_str("**");
                     } else if markdown && (tag == "i" || tag == "em") {
                         output.push('*');
-                    } else if tag == "img"
-                        && let Some(alt) = attribute_value(attrs, "alt")
-                    {
-                        output.push_str(&alt);
                     }
+                } else if tag == "br" || BLOCK_TAGS.contains(&tag.as_str()) {
+                    output.push('\n');
+                } else if tag == "li" {
+                    output.push_str("\n- ");
+                } else if tag == "td" || tag == "th" {
+                    let current = output.rsplit('\n').next().unwrap_or("");
+                    if !current
+                        .trim_matches(|ch| ch == ' ' || ch == '|' || ch == '\t')
+                        .is_empty()
+                    {
+                        output.push_str(" | ");
+                    }
+                } else if markdown && (tag == "b" || tag == "strong") {
+                    output.push_str("**");
+                } else if markdown && (tag == "i" || tag == "em") {
+                    output.push('*');
+                } else if tag == "img"
+                    && let Some(alt) = attribute_value(attrs, "alt")
+                {
+                    output.push_str(&alt);
                 }
+            }
             cursor += end + 1;
             continue;
         }
