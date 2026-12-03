@@ -109,9 +109,8 @@ fn malformed_paragraph(input: &str) -> Option<String> {
         if bytes[cursor..].starts_with(b"<>") {
             let rest = &lower[cursor + 2..];
             let trimmed = rest.trim_start();
-            if trimmed.starts_with("p") {
+            if let Some(after_p) = trimmed.strip_prefix("p") {
                 let skip = rest.len() - trimmed.len();
-                let after_p = &trimmed[1..];
                 let whitespace = after_p.len() - after_p.trim_start().len();
                 if after_p[whitespace..].starts_with('>') {
                     output.push_str("<p>");
@@ -159,14 +158,15 @@ fn strip_markup(input: &str, markdown: bool) -> String {
     let mut cursor = 0;
     let mut ignored_depth = 0usize;
     while cursor < input.len() {
-        if input[cursor..].starts_with("<!--") {
-            if let Some(end) = input[cursor + 4..].find("-->") {
-                cursor += 4 + end + 3;
-                continue;
-            }
+        if input[cursor..].starts_with("<!--")
+            && let Some(end) = input[cursor + 4..].find("-->")
+        {
+            cursor += 4 + end + 3;
+            continue;
         }
-        if input[cursor..].starts_with('<') {
-            if let Some(end) = input[cursor..].find('>') {
+        if input[cursor..].starts_with('<')
+            && let Some(end) = input[cursor..].find('>')
+        {
                 let raw = &input[cursor + 1..cursor + end];
                 let trimmed = raw.trim();
                 let closing = trimmed.starts_with('/');
@@ -209,10 +209,10 @@ fn strip_markup(input: &str, markdown: bool) -> String {
                         output.push_str("**");
                     } else if markdown && (tag == "i" || tag == "em") {
                         output.push('*');
-                    } else if tag == "img" {
-                        if let Some(alt) = attribute_value(attrs, "alt") {
-                            output.push_str(&alt);
-                        }
+                    } else if tag == "img"
+                        && let Some(alt) = attribute_value(attrs, "alt")
+                    {
+                        output.push_str(&alt);
                     }
                 }
                 cursor += end + 1;
@@ -256,8 +256,7 @@ fn normalize_lines(input: &str, markdown: bool) -> String {
         cleaned = cleaned
             .replace("**", "")
             .replace("__", "")
-            .replace('*', "")
-            .replace('_', "");
+            .replace(['*', '_'], "");
     }
     let lines: Vec<String> = cleaned
         .lines()
