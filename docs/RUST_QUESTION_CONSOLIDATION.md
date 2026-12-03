@@ -1,36 +1,47 @@
 # Rust question architecture consolidation
 
-Status: integration workspace established; no feature branch has been merged.
+Status: **the selected question-domain and compiler foundations are now consolidated on `main`**. The two historical source branches remain available as audit references; their commit histories have not been merged wholesale.
 
-## Source branches
+## Current main-branch implementation
 
-- `feat/rust-question-domain-model`: source for durable question identities, answer contracts, revisions, and clinical-case behavior.
-- `feature/rust-question-compiler`: source for import, normalization, SQLite persistence, and validation.
-- `main`: stable baseline and production reference.
-- `integration/rust-question-unified`: temporary reconciliation target.
+The unified implementation lives under one `src/domain/question/` module tree:
 
-## Non-negotiable constraints
+- `identity.rs`: stable Python-compatible question identity.
+- `source.rs`: source snapshot parsing, source collections/questions, response types, and source provenance.
+- `models.rs`: import/source metadata models.
+- `importer.rs`: ordered multi-file import, duplicate handling, and explicit later-input precedence.
+- `normalize.rs`: source envelope expansion, response aliases, option extraction, and text normalization.
+- `validation.rs`: normalized response and option validation.
+- `schema.rs` and `sqlite_schema.rs`: SQLite content schema and schema initialization/verification.
 
-1. Keep both source branches intact until consolidation and parity are verified.
-2. Use one `src/domain/question/` module tree. Do not retain competing `question.rs` and `question/` module definitions.
-3. Preserve the compiler's import/normalization/schema/validation behavior.
-4. Preserve stable identities, answer contracts, revision handling, and clinical-case logic from the domain model.
-5. Keep the existing Python compiler as the behavioral reference until the complete Algiers corpus passes parity.
-6. Do not change production ingestion or delete source branches before parity and CI pass.
+The canonical domain behavior remains in `src/domain/`: answer contracts, clinical-case identity/grouping, revision payloads and hashes, normalization audit types, taxonomy, and text helpers.
 
-## Immediate work
+## Verified parity boundary
 
-- Repair the domain-model branch's invalid character literals in `src/domain/clinical_case.rs`.
-- Apply rustfmt-compatible formatting to `src/bin/question_parity.rs`.
-- Re-run Rust Quality; formatting must pass before tests and Clippy can execute.
-- Inventory both branch trees and dependency versions before porting files into this branch.
-- Reconcile SQLx and hashing dependency versions deliberately; do not accept lockfile churn as architectural resolution.
+GitHub Actions run [#151](https://github.com/antarchebbah/icosion/actions/runs/47188391033) passed formatting, tests, Clippy, and the Python–Rust Algiers projection comparison.
 
-## Acceptance gates
+The comparison matched **47,845 question occurrences** across the ordered inputs:
 
-- `cargo fmt --all -- --check`
-- `cargo test --workspace`
-- `cargo clippy --workspace --all-targets -- -D warnings`
-- Full source-corpus comparison against Python, including counts, stable IDs, answer contracts, clinical-case grouping, taxonomy, exam parsing, manifests, and quality reports.
+1. `algiers_quizzes1.json` — 4,170 occurrences.
+2. `algiers_quizzes2.json` — 43,675 occurrences.
 
-The integration branch is not ready to merge into `main` until every gate passes.
+The compared projection includes ordered occurrence counts, source-file index/path, stable question identity, external ID, collection and ordinal provenance, response type, language, clinical-case key/position, and normalized answer contract. It preserves repeated occurrences and repeated combination letters.
+
+This is a complete-corpus parity result for that projection. It is **not** proof that the Rust compiler already produces a byte-for-byte equivalent SQLite pack or parity for taxonomy resolution, exam occurrences, every persisted content table, manifest, FTS, or quality report.
+
+## Remaining compiler work
+
+1. Complete taxonomy resolution and source-evidence diagnostics.
+2. Complete clinical-case compilation and whole-case quarantine behavior.
+3. Port exam occurrence parsing and source ownership rules.
+4. Implement complete normalized row mapping and transactional SQLite writing.
+5. Generate deterministic manifest and quality report.
+6. Verify FTS parity, all derived counts, foreign keys, quick check, and schema fingerprint.
+7. Extend Python–Rust parity to every persisted table and report before replacing the Python production builder.
+
+## Branch policy
+
+- Keep `feat/rust-question-domain-model` and `feature/rust-question-compiler` intact as historical references until the remaining compiler work is complete.
+- Do not merge their full branch histories blindly: they diverged from the current main line and contain overlapping implementations.
+- Port any still-needed behavior into the single main-branch module tree, with tests and explicit ownership.
+- Do not publish Rust-generated packs or retire the Python production builder until the full publication contract passes.
