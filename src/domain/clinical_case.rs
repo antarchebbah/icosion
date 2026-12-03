@@ -23,7 +23,7 @@ pub struct ClinicalCasePayload {
 
 /// Explicit identity policy loaded from the same registry JSON used by Python.
 /// Alias sources must be temporary IDs and targets must be durable IDs.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ClinicalCaseIdentityRegistry {
     #[serde(default = "default_source_authority", rename = "sourceAuthority")]
     pub source_authority: String,
@@ -35,6 +35,16 @@ pub struct ClinicalCaseIdentityRegistry {
 
 fn default_source_authority() -> String {
     "icosion-legacy-algiers".to_owned()
+}
+
+impl Default for ClinicalCaseIdentityRegistry {
+    fn default() -> Self {
+        Self {
+            source_authority: default_source_authority(),
+            allowed_temporary_ids: Vec::new(),
+            temporary_id_aliases: BTreeMap::new(),
+        }
+    }
 }
 
 impl ClinicalCaseIdentityRegistry {
