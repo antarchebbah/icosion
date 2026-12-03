@@ -193,7 +193,10 @@ mod tests {
         assert!(!inferred);
 
         let (module, inferred) = taxonomy.resolve("unknown", "CARDIO");
-        assert_eq!(module.map(|item| item.source_key.as_str()), Some("module-a"));
+        assert_eq!(
+            module.map(|item| item.source_key.as_str()),
+            Some("module-a")
+        );
         assert!(inferred);
     }
 
