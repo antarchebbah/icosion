@@ -5,9 +5,9 @@ use std::{
 
 use icosion::domain::{
     answers::normalize_answer_contract,
-    question::{question_identity, ResponseType, SourceSnapshot},
+    question::{ResponseType, SourceSnapshot, question_identity},
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let input = env::args()
@@ -36,8 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             }
             let external_id = question.get("id").ok_or("question missing id")?;
-            let source_key =
-                question_identity("icosion-legacy-algiers", external_id)?.to_string();
+            let source_key = question_identity("icosion-legacy-algiers", external_id)?.to_string();
             let response_type = question
                 .get("type")
                 .and_then(Value::as_str)
@@ -54,9 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .find_map(|key| {
                 question.get(*key).and_then(|value| match value {
-                    Value::String(text) if !text.trim().is_empty() => {
-                        Some(text.trim().to_owned())
-                    }
+                    Value::String(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
                     Value::Number(number) => Some(number.to_string()),
                     _ => None,
                 })

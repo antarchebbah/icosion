@@ -21,7 +21,6 @@ pub struct ClinicalCasePayload {
     pub member_count: usize,
 }
 
-
 /// Explicit identity policy loaded from the same registry JSON used by Python.
 /// Alias sources must be temporary IDs and targets must be durable IDs.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -45,16 +44,22 @@ impl ClinicalCaseIdentityRegistry {
             let source = canonical_component(&Value::String(source.clone()))?;
             let target = canonical_component(&Value::String(target.clone()))?;
             if !source.starts_with("temp-master-") {
-                return Err(format!("temporary clinical-case alias source must start with 'temp-master-': {source}"));
+                return Err(format!(
+                    "temporary clinical-case alias source must start with 'temp-master-': {source}"
+                ));
             }
             if target.starts_with("temp-master-") || source == target {
-                return Err(format!("temporary clinical-case alias must resolve to a stable ID: {source} -> {target}"));
+                return Err(format!(
+                    "temporary clinical-case alias must resolve to a stable ID: {source} -> {target}"
+                ));
             }
         }
         for value in &self.allowed_temporary_ids {
             let value = canonical_component(&Value::String(value.clone()))?;
             if !value.starts_with("temp-master-") {
-                return Err(format!("approved temporary clinical-case ID must start with 'temp-master-': {value}"));
+                return Err(format!(
+                    "approved temporary clinical-case ID must start with 'temp-master-': {value}"
+                ));
             }
         }
         Ok(())
@@ -66,32 +71,45 @@ impl ClinicalCaseIdentityRegistry {
             && !self.allowed_temporary_ids.contains(&raw)
             && !self.temporary_id_aliases.contains_key(&raw)
         {
-            return Err(format!("temporary clinical-case ID is not registry-approved: {raw}"));
+            return Err(format!(
+                "temporary clinical-case ID is not registry-approved: {raw}"
+            ));
         }
         Ok(self.temporary_id_aliases.get(&raw).cloned().unwrap_or(raw))
     }
 }
 
 fn raw_case_key(row: &Value) -> Option<String> {
-    ["masterId", "masterID", "clinicalCaseSourceKey", "clinical_case_source_key", "Cas", "cas"]
-        .iter()
-        .find_map(|key| row.get(*key).and_then(|value| {
+    [
+        "masterId",
+        "masterID",
+        "clinicalCaseSourceKey",
+        "clinical_case_source_key",
+        "Cas",
+        "cas",
+    ]
+    .iter()
+    .find_map(|key| {
+        row.get(*key).and_then(|value| {
             let text = match value {
                 Value::String(text) => text.replace('\0', "").trim().to_owned(),
                 Value::Number(number) => number.to_string(),
                 _ => return None,
             };
             (!text.is_empty()).then_some(text)
-        }))
+        })
+    })
 }
 
 fn vignette(row: &Value) -> Option<String> {
     ["casContent", "caseContent", "clinicalCase", "clinical_case"]
         .iter()
-        .find_map(|key| row.get(*key).and_then(|value| match value {
-            Value::String(text) => Some(text.as_str()),
-            _ => None,
-        }))
+        .find_map(|key| {
+            row.get(*key).and_then(|value| match value {
+                Value::String(text) => Some(text.as_str()),
+                _ => None,
+            })
+        })
         .and_then(|text| clean_to_pure_text(Some(text)))
         .map(|text| text.trim().to_owned())
         .filter(|text| !text.is_empty())
@@ -111,7 +129,8 @@ pub fn resolve_clinical_case_identities(
     registry.validate()?;
     let mut resolved = BTreeMap::new();
     let mut seen = std::collections::BTreeSet::new();
-    let mut by_vignette = BTreeMap::<String, Vec<(String, Option<String>, Option<String>, Option<u32>)>>::new();
+    let mut by_vignette =
+        BTreeMap::<String, Vec<(String, Option<String>, Option<String>, Option<u32>)>>::new();
     let mut unresolved_content_keys = Vec::new();
 
     for (index, row) in rows.iter().enumerate() {
@@ -125,7 +144,10 @@ pub fn resolve_clinical_case_identities(
         let malformed = raw.as_deref().is_some_and(content_shaped_key);
         let identity = if let Some(raw_key) = raw.as_deref().filter(|_| !malformed) {
             let canonical = registry.resolve(raw_key)?;
-            Some(clinical_case_identity(&registry.source_authority, &Value::String(canonical))?.to_string())
+            Some(
+                clinical_case_identity(&registry.source_authority, &Value::String(canonical))?
+                    .to_string(),
+            )
         } else {
             None
         };
@@ -134,24 +156,42 @@ pub fn resolve_clinical_case_identities(
         }
         resolved.insert(question_key.clone(), identity.clone());
         if let Some(text) = text {
-            let total = row.get("casClinik").and_then(|value| value.as_str()).and_then(parse_case_total);
-            by_vignette.entry(text).or_default().push((question_key, raw, identity, total));
+            let total = row
+                .get("casClinik")
+                .and_then(|value| value.as_str())
+                .and_then(parse_case_total);
+            by_vignette
+                .entry(text)
+                .or_default()
+                .push((question_key, raw, identity, total));
         }
     }
 
     for entries in by_vignette.values() {
-        let malformed: Vec<_> = entries.iter().filter(|entry| entry.1.as_deref().is_some_and(content_shaped_key)).collect();
-        if malformed.is_empty() { continue; }
-        let durable: std::collections::BTreeSet<_> = entries.iter()
+        let malformed: Vec<_> = entries
+            .iter()
+            .filter(|entry| entry.1.as_deref().is_some_and(content_shaped_key))
+            .collect();
+        if malformed.is_empty() {
+            continue;
+        }
+        let durable: std::collections::BTreeSet<_> = entries
+            .iter()
             .filter_map(|entry| entry.1.as_deref().filter(|key| !content_shaped_key(key)))
             .collect();
-        let totals: std::collections::BTreeSet<_> = entries.iter().filter_map(|entry| entry.3).collect();
-        if durable.len() != 1 || totals.len() > 1 { continue; }
+        let totals: std::collections::BTreeSet<_> =
+            entries.iter().filter_map(|entry| entry.3).collect();
+        if durable.len() != 1 || totals.len() > 1 {
+            continue;
+        }
         let canonical = registry.resolve(durable.iter().next().expect("one durable key"))?;
-        let case_id = clinical_case_identity(&registry.source_authority, &Value::String(canonical))?.to_string();
+        let case_id =
+            clinical_case_identity(&registry.source_authority, &Value::String(canonical))?
+                .to_string();
         for entry in entries {
             if entry.1.as_deref() == durable.iter().next().copied()
-                || entry.1.as_deref().is_some_and(content_shaped_key) {
+                || entry.1.as_deref().is_some_and(content_shaped_key)
+            {
                 resolved.insert(entry.0.clone(), Some(case_id.clone()));
                 unresolved_content_keys.retain(|key| key != &entry.0);
             }
@@ -159,18 +199,28 @@ pub fn resolve_clinical_case_identities(
     }
     if !unresolved_content_keys.is_empty() {
         unresolved_content_keys.sort();
-        return Err(format!("content-shaped clinical-case IDs could not be resolved to a durable source ID for questions: {}", unresolved_content_keys.iter().take(5).cloned().collect::<Vec<_>>().join(", ")));
+        return Err(format!(
+            "content-shaped clinical-case IDs could not be resolved to a durable source ID for questions: {}",
+            unresolved_content_keys
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     for (index, row) in rows.iter().enumerate() {
         if vignette(row).is_some() && raw_case_key(row).is_none() {
             let external_id = row.get("id").cloned().unwrap_or_else(|| json!(index));
-            let question_key = question_identity(&registry.source_authority, &external_id)?.to_string();
-            return Err(format!("clinical case for question {question_key} has a vignette but no source ID"));
+            let question_key =
+                question_identity(&registry.source_authority, &external_id)?.to_string();
+            return Err(format!(
+                "clinical case for question {question_key} has a vignette but no source ID"
+            ));
         }
     }
     Ok(resolved)
 }
-
 
 pub fn aggregate_clinical_cases(
     rows: &[Value],
@@ -283,7 +333,6 @@ mod tests {
     use serde_json::json;
     use std::collections::BTreeMap;
 
-
     #[test]
     fn resolves_only_evidence_backed_content_shaped_aliases() {
         use super::{ClinicalCaseIdentityRegistry, resolve_clinical_case_identities};
@@ -291,8 +340,16 @@ mod tests {
             json!({"id":"1","masterId":"durable-1","casContent":"Shared vignette","casClinik":"1/2"}),
             json!({"id":"2","masterId":"<p>Shared vignette</p>","casContent":"Shared vignette","casClinik":"2/2"}),
         ];
-        let resolved = resolve_clinical_case_identities(&rows, &ClinicalCaseIdentityRegistry::default()).unwrap();
-        assert_eq!(resolved.values().collect::<std::collections::BTreeSet<_>>().len(), 1);
+        let resolved =
+            resolve_clinical_case_identities(&rows, &ClinicalCaseIdentityRegistry::default())
+                .unwrap();
+        assert_eq!(
+            resolved
+                .values()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -303,7 +360,10 @@ mod tests {
             json!({"id":"2","masterId":"durable-2","casContent":"Shared","casClinik":"2/2"}),
             json!({"id":"3","masterId":"<p>Shared</p>","casContent":"Shared","casClinik":"3/3"}),
         ];
-        assert!(resolve_clinical_case_identities(&rows, &ClinicalCaseIdentityRegistry::default()).is_err());
+        assert!(
+            resolve_clinical_case_identities(&rows, &ClinicalCaseIdentityRegistry::default())
+                .is_err()
+        );
     }
 
     #[test]
@@ -315,7 +375,10 @@ mod tests {
         };
         assert!(registry.validate().is_ok());
         let invalid = ClinicalCaseIdentityRegistry {
-            temporary_id_aliases: BTreeMap::from([("temp-master-1".into(), "temp-master-2".into())]),
+            temporary_id_aliases: BTreeMap::from([(
+                "temp-master-1".into(),
+                "temp-master-2".into(),
+            )]),
             ..ClinicalCaseIdentityRegistry::default()
         };
         assert!(invalid.validate().is_err());

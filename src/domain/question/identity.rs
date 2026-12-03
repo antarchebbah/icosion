@@ -63,7 +63,11 @@ pub const OPTION_NAMESPACE: &str = "3cd3fe96-57a8-512b-b160-b18564ec662c";
 pub const SOURCE_QUIZ_NAMESPACE: &str = "b762b6aa-7629-5dc7-bce0-35565062bff3";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IdentityError { Missing, InvalidType, Blank }
+pub enum IdentityError {
+    Missing,
+    InvalidType,
+    Blank,
+}
 
 impl std::fmt::Display for IdentityError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -80,7 +84,9 @@ pub fn question_source_id(row: &Value) -> Result<String, IdentityError> {
     let object = row.as_object().ok_or(IdentityError::InvalidType)?;
     for key in ["id", "sourceId", "source_id"] {
         if let Some(value) = object.get(key) {
-            if value.is_null() { continue; }
+            if value.is_null() {
+                continue;
+            }
             return canonical_component(value).map_err(|_| match value {
                 Value::String(text) if text.trim().is_empty() => IdentityError::Blank,
                 _ => IdentityError::InvalidType,

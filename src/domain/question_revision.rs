@@ -32,16 +32,23 @@ pub fn question_revision_payload(
     let correct: std::collections::BTreeSet<_> =
         answer.correct_option_labels.iter().cloned().collect();
 
-    let options: Vec<Value> = answer.options.iter().enumerate().map(|(index, option)| {
-        option_payload(option, index, &correct, context.include_option_explanations)
-    }).collect();
+    let options: Vec<Value> = answer
+        .options
+        .iter()
+        .enumerate()
+        .map(|(index, option)| {
+            option_payload(option, index, &correct, context.include_option_explanations)
+        })
+        .collect();
 
     let mut choices = Vec::new();
     if response_type.as_code() == "combination" {
         let correct_combination = correct.iter().cloned().collect::<String>();
         for (index, choice) in answer.combination_choices.iter().enumerate() {
             let normalized = normalize_combination(choice);
-            if normalized.is_empty() { continue; }
+            if normalized.is_empty() {
+                continue;
+            }
             choices.push(json!({
                 "combination": normalized,
                 "isCorrect": normalized == correct_combination,
@@ -56,22 +63,26 @@ pub fn question_revision_payload(
         main_explanation
             .and_then(|value| clean_to_markdown(Some(&value)))
             .filter(|value| !value.is_empty())
-            .map(|text| vec![json!({
-                "text": text,
-                "position": 0,
-                "citations": citation_payloads(row.get("explanationCitations"))
-            })])
+            .map(|text| {
+                vec![json!({
+                    "text": text,
+                    "position": 0,
+                    "citations": citation_payloads(row.get("explanationCitations"))
+                })]
+            })
             .unwrap_or_default()
     } else {
         Vec::new()
     };
 
-    let case = context.case_source_key.map(|source_key| json!({
-        "sourceKey": source_key,
-        "revisionHash": context.case_revision_hash,
-        "position": effective_position,
-        "sourceOrderLabel": case_order_label
-    }));
+    let case = context.case_source_key.map(|source_key| {
+        json!({
+            "sourceKey": source_key,
+            "revisionHash": context.case_revision_hash,
+            "position": effective_position,
+            "sourceOrderLabel": case_order_label
+        })
+    });
 
     let hints = if answer.combination_choices.is_empty() {
         Value::Null
@@ -112,7 +123,9 @@ fn option_payload(
     include_explanation: bool,
 ) -> Value {
     let explanation = if include_explanation {
-        option.explanation.as_deref()
+        option
+            .explanation
+            .as_deref()
             .and_then(|text| clean_to_markdown(Some(text)))
             .filter(|text| !text.is_empty())
             .map(|text| vec![json!({"text": text, "position": 0})])
@@ -138,7 +151,9 @@ fn citation_payloads(value: Option<&Value>) -> Vec<Value> {
         }
         other => other,
     };
-    let Some(items) = value.and_then(Value::as_array) else { return Vec::new() };
+    let Some(items) = value.and_then(Value::as_array) else {
+        return Vec::new();
+    };
     items.iter().filter_map(|item| {
         if !item.is_object() { return None; }
         Some(json!({
@@ -170,13 +185,17 @@ fn media_payloads(row: &Value, include_explanation: bool) -> Vec<Value> {
             }
         }
     }
-    media.into_iter().enumerate().map(|(index, (role, value))| {
-        json!({"role": role, "value": value, "orderIndex": index})
-    }).collect()
+    media
+        .into_iter()
+        .enumerate()
+        .map(|(index, (role, value))| json!({"role": role, "value": value, "orderIndex": index}))
+        .collect()
 }
 
 fn clean_list(value: Option<&Value>) -> Vec<String> {
-    let Some(value) = value else { return Vec::new() };
+    let Some(value) = value else {
+        return Vec::new();
+    };
     let parsed;
     let value = match value {
         Value::String(text) if text.trim_start().starts_with('[') => {
@@ -186,8 +205,17 @@ fn clean_list(value: Option<&Value>) -> Vec<String> {
         other => other,
     };
     match value {
-        Value::Array(items) => items.iter().filter_map(scalar_text).filter(|s| !s.is_empty()).collect(),
-        Value::String(text) => text.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).collect(),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(scalar_text)
+            .filter(|s| !s.is_empty())
+            .collect(),
+        Value::String(text) => text
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect(),
         _ => scalar_text(value).into_iter().collect(),
     }
 }
@@ -196,17 +224,26 @@ fn scalar_text(value: &Value) -> Option<String> {
     match value {
         Value::String(text) => Some(text.replace('\0', "").trim().to_owned()),
         Value::Number(number) => Some(number.to_string()),
-        _ => None
+        _ => None,
     }
 }
 
 fn first_string(row: &Value, keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|key| row.get(*key).and_then(scalar_text).filter(|s| !s.is_empty()))
+    keys.iter().find_map(|key| {
+        row.get(*key)
+            .and_then(scalar_text)
+            .filter(|s| !s.is_empty())
+    })
 }
 
 fn parse_case_order(value: Option<&Value>) -> (Option<i64>, Option<i64>, Option<String>) {
-    let label = value.and_then(scalar_text).map(|text| text.trim().to_owned()).filter(|text| !text.is_empty());
-    let Some(label) = label else { return (None, None, None) };
+    let label = value
+        .and_then(scalar_text)
+        .map(|text| text.trim().to_owned())
+        .filter(|text| !text.is_empty());
+    let Some(label) = label else {
+        return (None, None, None);
+    };
     if let Some((position, total)) = label.split_once('/') {
         let position = position.trim().parse::<i64>().ok();
         let total = total.trim().parse::<i64>().ok();
@@ -217,10 +254,13 @@ fn parse_case_order(value: Option<&Value>) -> (Option<i64>, Option<i64>, Option<
 }
 
 fn normalize_combination(value: &str) -> String {
-    let mut labels: Vec<char> = value.chars().filter_map(|ch| {
-        let upper = ch.to_ascii_uppercase();
-        ('A'..='J').contains(&upper).then_some(upper)
-    }).collect();
+    let mut labels: Vec<char> = value
+        .chars()
+        .filter_map(|ch| {
+            let upper = ch.to_ascii_uppercase();
+            ('A'..='J').contains(&upper).then_some(upper)
+        })
+        .collect();
     labels.sort_unstable();
     labels.into_iter().collect()
 }
@@ -255,9 +295,17 @@ mod tests {
         assert_eq!(payload["text"], "Question");
         assert_eq!(payload["options"][0]["text"], "First");
         assert_eq!(payload["options"][0]["explanations"][0]["text"], "*Why*");
-        assert_eq!(payload["questionExplanations"][0]["citations"][0]["sourceTitle"], "Source");
+        assert_eq!(
+            payload["questionExplanations"][0]["citations"][0]["sourceTitle"],
+            "Source"
+        );
         assert_eq!(payload["media"][0]["role"], "question");
-        assert_eq!(question_revision_hash(&row, &answer, &context).unwrap().len(), 64);
+        assert_eq!(
+            question_revision_hash(&row, &answer, &context)
+                .unwrap()
+                .len(),
+            64
+        );
     }
 
     #[test]
