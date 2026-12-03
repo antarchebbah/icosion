@@ -33,12 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let response_type_value = question
                     .source_type
                     .as_deref()
-                    .or_else(|| {
-                        question
-                            .extra
-                            .get("Type")
-                            .and_then(|value| value.as_str())
-                    });
+                    .or_else(|| question.extra.get("Type").and_then(|value| value.as_str()));
                 let response_type = response_type_value
                     .and_then(ResponseType::from_source)
                     .map(|kind| kind.as_code());
