@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::identity::{clinical_case_identity, question_identity};
+use super::identity::clinical_case_identity;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SourceSnapshot {
@@ -254,7 +255,8 @@ impl SourceSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::{CasePosition, ResponseType, SourceSnapshot, question_identity};
+    use super::{CasePosition, ResponseType, SourceSnapshot};
+    use super::super::identity::question_identity;
     use serde_json::json;
 
     const AUTHORITY: &str = "icosion-legacy-algiers";
