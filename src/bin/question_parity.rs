@@ -70,6 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             rows.push(json!({
                 "questionSourceKey": source_key,
                 "externalQuestionId": external_id,
+                "collectionIndex": collection_index,
                 "collectionSourceId": collection.get("id"),
                 "collectionName": collection.get("name"),
                 "sourceOrdinal": ordinal,
@@ -80,12 +81,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "answerContract": answer
             }));
         }
-        let _ = collection_index;
     }
 
     let output = json!({"totalOccurrences": rows.len(), "rows": rows});
     serde_json::to_writer_pretty(io::stdout().lock(), &output)?;
-    io::stdout().write_all(b"\\n")?;
+    io::stdout().write_all(b"\n")?;
     Ok(())
 }
 
