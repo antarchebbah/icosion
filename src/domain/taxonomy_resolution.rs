@@ -334,7 +334,7 @@ mod tests {
         assert!(result.placements[0].is_some());
         assert!(result.placements[1].is_none());
         assert_eq!(result.placements[0].as_ref().unwrap().study_level, Some(2));
-        assert!(result.placements[0].as_ref().unwrap().category_name_inferred == false);
+        assert!(!result.placements[0].as_ref().unwrap().category_name_inferred);
     }
 
     #[test]
