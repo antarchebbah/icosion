@@ -88,8 +88,29 @@ pub fn resolve_reviewed_taxonomy(
             continue;
         };
 
+        let (topic_key, topic_name, topic_order) = match (
+            non_blank(item.subcategory_source_id.as_deref()),
+            non_blank(item.subcategory_label.as_deref()),
+        ) {
+            (None, None) => (taxonomy.general_subcategory.source_key_suffix.as_str(),
+                taxonomy.general_subcategory.name.as_str(), 0),
+            (Some(key), Some(name)) => (key, name, 1),
+            (None, Some(_)) => {
+                result.placements.push(None);
+                result.diagnostics.push(diagnostic(item, "missing_subcategory_id",
+                    "a named source subcategory must have its exact source ID"));
+                continue;
+            }
+            (Some(_), None) => {
+                result.placements.push(None);
+                result.diagnostics.push(diagnostic(item, "missing_subcategory_label",
+                    "a source subcategory ID must have a non-empty display label"));
+                continue;
+            }
+        };
+
         match make_placement(item, authority, &module.source_key, &module.name,
-            module.study_level, module.order_index, inferred, "general", &taxonomy.general_subcategory.name, 0) {
+            module.study_level, module.order_index, inferred, topic_key, topic_name, topic_order) {
             Ok(placement) => result.placements.push(Some(placement)),
             Err((code, message)) => {
                 result.placements.push(None);
@@ -306,7 +327,7 @@ mod tests {
         }"#).unwrap();
         let evidence = vec![
             row(Some("cat-1"), Some("wrong display label"), None, None),
-            row(Some("legacy-id"), Some("Cardio"), None, None),
+            row(Some("legacy-id"), Some("Unknown category"), None, None),
         ];
         let result = resolve_reviewed_taxonomy(&evidence, &taxonomy, "reviewed-pack");
         assert_eq!(result.diagnostics.len(), 1);
