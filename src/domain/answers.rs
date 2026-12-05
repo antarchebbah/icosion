@@ -319,13 +319,17 @@ mod tests {
             "type": "QCS",
             "text": "Question",
             "suggestions": [
-                {"id":"A","text":"Option A","isCorrect":true},
+                {"id":"A","text":"Option A","isCorrect":true,"explanation":"Why A is correct"},
                 {"id":"B","text":"Option B","isCorrect":false}
             ]
         }));
         assert_eq!(contract.response_type.unwrap().as_code(), "scq");
         assert_eq!(contract.options.len(), 2);
         assert_eq!(contract.correct_option_labels, vec!["A"]);
+        assert_eq!(
+            contract.options[0].explanation.as_deref(),
+            Some("Why A is correct")
+        );
         assert_eq!(contract.quarantine_reason, None);
     }
 
