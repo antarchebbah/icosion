@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::taxonomy::{CurriculumTaxonomy, stable_taxonomy_id};
+use super::question::models::QuestionImportBatch;
 
 /// Raw category/topic evidence attached to one source question before
 /// taxonomy resolution. IDs are source identifiers, never display labels.
@@ -258,6 +259,60 @@ pub fn resolve_auto_taxonomy(
     result
 }
 
+/// Resolve taxonomy directly from the deduplicated question-import batch.
+/// Placement indexes remain aligned with `batch.questions`, including rows
+/// quarantined by the resolver, so callers can safely join results by index.
+pub fn resolve_import_batch_reviewed_taxonomy(
+    batch: &super::question::models::QuestionImportBatch,
+    taxonomy: &CurriculumTaxonomy,
+    authority: &str,
+) -> TaxonomyResolutionBatch {
+    let evidence = batch
+        .questions
+        .iter()
+        .map(|question| TaxonomyEvidence {
+            source_path: question.source_path.clone(),
+            row_index: question.row_index,
+            category_source_id: first_payload_string(
+                &question.payload,
+                &["categoryId", "category_id"],
+            ),
+            category_label: first_payload_string(
+                &question.payload,
+                &["categoryName", "category_name", "categoryLabel", "category_label"],
+            ),
+            subcategory_source_id: first_payload_string(
+                &question.payload,
+                &["subcategoryId", "subcategory_id"],
+            ),
+            subcategory_label: first_payload_string(
+                &question.payload,
+                &[
+                    "subcategoryName",
+                    "subcategory_name",
+                    "subcategoryLabel",
+                    "subcategory_label",
+                ],
+            ),
+        })
+        .collect::<Vec<_>>();
+
+    resolve_reviewed_taxonomy(&evidence, taxonomy, authority)
+}
+
+fn first_payload_string(payload: &serde_json::Value, keys: &[&str]) -> Option<String> {
+    keys.iter().find_map(|key| {
+        let value = payload.get(*key)?;
+        let text = match value {
+            serde_json::Value::String(text) => text.clone(),
+            serde_json::Value::Number(number) => number.to_string(),
+            _ => return None,
+        };
+        let text = text.trim().to_owned();
+        (!text.is_empty()).then_some(text)
+    })
+}
+
 fn aggregate_source_labels(result: &mut TaxonomyResolutionBatch, evidence: &[TaxonomyEvidence]) {
     let mut category_labels: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut subcategory_labels: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
@@ -403,6 +458,54 @@ mod tests {
             subcategory_source_id: topic_id.map(str::to_owned),
             subcategory_label: topic.map(str::to_owned),
         }
+    }
+
+    #[test]
+    fn reviewed_resolver_consumes_import_batch_and_preserves_alignment_and_provenance() {
+        use super::super::question::models::{ImportedQuestion, QuestionImportBatch};
+
+        let taxonomy = super::super::taxonomy::parse_taxonomy(r#"{
+            "version": 1,
+            "description": "test",
+            "generalSubcategory": {"sourceKeySuffix":"general","name":"General"},
+            "modules": [
+                {"sourceKey":"cat-1","name":"Cardiology","studyLevel":2,"orderIndex":3}
+            ]
+        }"#).unwrap();
+        let batch = QuestionImportBatch {
+            questions: vec![
+                ImportedQuestion {
+                    source_id: "q1".into(),
+                    source_path: "first.json".into(),
+                    row_index: 7,
+                    payload: serde_json::json!({
+                        "categoryId": 1,
+                        "categoryName": "Cardiology",
+                        "subcategoryId": "topic-1",
+                        "subcategoryName": "ECG"
+                    }),
+                },
+                ImportedQuestion {
+                    source_id: "q2".into(),
+                    source_path: "second.json".into(),
+                    row_index: 2,
+                    payload: serde_json::json!({"categoryName":"Cardiology"}),
+                },
+            ],
+            inputs: Vec::new(),
+            duplicate_count: 0,
+            overridden_count: 0,
+        };
+
+        let resolved = resolve_import_batch_reviewed_taxonomy(&batch, &taxonomy, "algiers");
+        assert_eq!(resolved.placements.len(), batch.questions.len());
+        assert!(resolved.placements[0].is_some());
+        assert!(resolved.placements[1].is_none());
+        assert_eq!(resolved.placements[0].as_ref().unwrap().subcategory_name, "ECG");
+        assert_eq!(resolved.diagnostics.len(), 1);
+        assert_eq!(resolved.diagnostics[0].source_path, "second.json");
+        assert_eq!(resolved.diagnostics[0].row_index, 2);
+        assert_eq!(resolved.diagnostics[0].code, "missing_category_id");
     }
 
     #[test]
