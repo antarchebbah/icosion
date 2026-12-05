@@ -187,12 +187,15 @@ pub async fn persist_question_import(
             )
             .insert()
             .await?;
+            let explanation = option.explanation.clone();
             db::query!(
-                "INSERT INTO answer_option_translations (option_id, language_code, label, body)
-                 VALUES ({option_id}, {language_code}, {label}, {body})
+                "INSERT INTO answer_option_translations
+                    (option_id, language_code, label, body, explanation)
+                 VALUES ({option_id}, {language_code}, {label}, {body}, {explanation})
                  ON CONFLICT(option_id, language_code) DO UPDATE SET
                      label = excluded.label,
-                     body = excluded.body"
+                     body = excluded.body,
+                     explanation = excluded.explanation"
             )
             .insert()
             .await?;
