@@ -22,6 +22,7 @@ pub struct QuestionPersistenceReport {
     pub imported_options: usize,
     pub imported_saq_answers: usize,
     pub imported_combination_choices: usize,
+    pub imported_explanations: usize,
     pub issues: Vec<QuestionPersistenceIssue>,
 }
 
@@ -127,6 +128,35 @@ pub async fn persist_question_import(
         )
         .insert()
         .await?;
+
+        // Keep the explanation as a separately localized content record.
+        // A missing source explanation removes a stale prior explanation.
+        let explanation = first_text(&question.payload, &["explanation", "Exp", "EXP"]);
+        if let Some(body) = explanation {
+            let explanation_id = stable_taxonomy_id(
+                QUESTION_AUTHORITY,
+                &format!("{}:explanation:{}", question.source_id, language_code),
+            );
+            let format = "markdown";
+            db::query!(
+                "INSERT INTO question_explanations (id, question_id, language_code, body, format)
+                 VALUES ({explanation_id}, {question_id}, {language_code}, {body}, {format})
+                 ON CONFLICT(question_id, language_code) DO UPDATE SET
+                     body = excluded.body,
+                     format = excluded.format,
+                     updated_at = CURRENT_TIMESTAMP"
+            )
+            .insert()
+            .await?;
+            report.imported_explanations += 1;
+        } else {
+            db::query!(
+                "DELETE FROM question_explanations
+                 WHERE question_id = {question_id} AND language_code = {language_code}"
+            )
+            .statement()
+            .await?;
+        }
 
         db::query!("DELETE FROM answer_options WHERE question_id = {question_id}")
             .statement()
