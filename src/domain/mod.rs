@@ -6,4 +6,5 @@ pub mod question_revision;
 pub mod revision;
 pub mod taxonomy;
 pub mod taxonomy_resolution;
+pub mod taxonomy_persistence;
 pub mod text;
