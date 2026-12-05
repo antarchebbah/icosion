@@ -1,8 +1,8 @@
 //! Persist validated imported questions and their learner-facing answers.
 //!
 //! Taxonomy is persisted first so question foreign keys always reference stable
-//! category and subcategory identities. Combination questions are reported as
-//! unsupported until their server-side storage contract is added.
+//! category and subcategory identities. Each response type uses its dedicated
+//! server-side answer representation.
 
 use laravel::db;
 use serde_json::Value;
@@ -23,6 +23,7 @@ pub struct QuestionPersistenceReport {
     pub quarantined_questions: usize,
     pub imported_options: usize,
     pub imported_saq_answers: usize,
+    pub imported_combination_choices: usize,
     pub issues: Vec<QuestionPersistenceIssue>,
 }
 
@@ -80,16 +81,6 @@ pub async fn persist_question_import(
             report.quarantined_questions += 1;
             continue;
         };
-        if response_type.as_code() == "combination" {
-            report.issues.push(issue(
-                question,
-                "combination_storage_not_available",
-                "server schema does not yet provide a combination-choice table",
-            ));
-            report.quarantined_questions += 1;
-            continue;
-        }
-
         let Some(prompt) = first_text(&question.payload, &["text", "question", "prompt"]) else {
             report.issues.push(issue(
                 question,
@@ -168,6 +159,29 @@ pub async fn persist_question_import(
             .insert()
             .await?;
             report.imported_options += 1;
+        }
+
+        if response_type == "combination" {
+            let correct_choice: String = contract.correct_option_labels.iter().cloned().collect();
+            for (choice_index, choice) in contract.combination_choices.iter().enumerate() {
+                let choice_id = stable_taxonomy_id(
+                    QUESTION_AUTHORITY,
+                    &format!("{}:combination:{}", question.source_id, choice),
+                );
+                let sort_order = choice_index as i64;
+                let choice_code = choice.clone();
+                let is_correct = if choice == &correct_choice { 1_i64 } else { 0_i64 };
+                db::query!(
+                    "INSERT INTO combination_choices (id, question_id, choice_code, sort_order, is_correct)
+                     VALUES ({choice_id}, {question_id}, {choice_code}, {sort_order}, {is_correct})
+                     ON CONFLICT(question_id, choice_code) DO UPDATE SET
+                         sort_order = excluded.sort_order,
+                         is_correct = excluded.is_correct"
+                )
+                .insert()
+                .await?;
+                report.imported_combination_choices += 1;
+            }
         }
 
         if response_type == "saq" {
