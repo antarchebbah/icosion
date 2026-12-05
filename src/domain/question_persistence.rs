@@ -128,21 +128,15 @@ pub async fn persist_question_import(
         .insert()
         .await?;
 
-        db::query!(
-            "DELETE FROM answer_options WHERE question_id = {question_id}"
-        )
-        .statement()
-        .await?;
-        db::query!(
-            "DELETE FROM combination_choices WHERE question_id = {question_id}"
-        )
-        .statement()
-        .await?;
-        db::query!(
-            "DELETE FROM saq_grading_contracts WHERE question_id = {question_id}"
-        )
-        .statement()
-        .await?;
+        db::query!("DELETE FROM answer_options WHERE question_id = {question_id}")
+            .statement()
+            .await?;
+        db::query!("DELETE FROM combination_choices WHERE question_id = {question_id}")
+            .statement()
+            .await?;
+        db::query!("DELETE FROM saq_grading_contracts WHERE question_id = {question_id}")
+            .statement()
+            .await?;
 
         for (option_index, option) in contract.options.iter().enumerate() {
             let option_id = stable_taxonomy_id(
@@ -184,7 +178,11 @@ pub async fn persist_question_import(
                 );
                 let sort_order = choice_index as i64;
                 let choice_code = choice.clone();
-                let is_correct = if choice == &correct_choice { 1_i64 } else { 0_i64 };
+                let is_correct = if choice == &correct_choice {
+                    1_i64
+                } else {
+                    0_i64
+                };
                 db::query!(
                     "INSERT INTO combination_choices (id, question_id, choice_code, sort_order, is_correct)
                      VALUES ({choice_id}, {question_id}, {choice_code}, {sort_order}, {is_correct})
