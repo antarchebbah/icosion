@@ -1,0 +1,335 @@
+# Ingestion Pipeline Build Summary
+
+**Date:** 1970-01-01T00:00:00Z
+**Input File(s):** `algiers_quizzes1.json, algiers_quizzes2.json`
+**Output Database:** `algiers_questions.db`
+**Database SHA-256:** `8c40866a4b71fde8199f4c637f265eec15e960dd0d9e5f6ff4d74207b0490942`
+**Explanation Profile:** `full-explanation`
+**Allow Missing Exam Occurrences:** `false`
+**Duplicate Revision Policy:** `later-input-wins`
+**Build Status:** PASSED
+
+**Pack:** `algiers` (Algiers)
+
+**Taxonomy Mode:** `file`
+**Taxonomy SHA-256:** `6df3cd989297d65b30d6f6b0e3b437f19c719cf647d46b8d32dc3aa7e12aee8e`
+
+## Input Files
+
+| File | Status | Rows | SHA-256 |
+| :--- | :--- | ---: | :--- |
+| `algiers_quizzes1.json` | loaded | 4283 | `88609721f72b0d873e65ec062a056edcdc60639dd0b8364fee1cbbe1f03635f1` |
+| `algiers_quizzes2.json` | loaded | 64650 | `5bbcea2e89aa0a30edbf4fb198e330eadffc0ddae524f59d1ba9280826f89297` |
+
+## Ingestion Metrics
+
+| Metric | Count |
+| :--- | :--- |
+| Source Rows | 68933 |
+| Duplicate Rows (Skipped) | 9463 |
+| Quarantined Critical Rows (Skipped) | 180 |
+| Questions Imported | 59290 |
+| Categories Created | 49 |
+| Subcategories Created | 1103 |
+| Options Created | 270132 |
+| Clinical Cases | 2367 |
+| SAQ / QROC Accepted-Answer Rows | 0 |
+| Tags Linked | 148507 |
+| Exam Occurrences | 64103 |
+| Media Rows | 49527 |
+
+## Audit Gate
+
+| Severity | Count |
+| :--- | :--- |
+| Critical errors | 0 |
+| Audit warnings | 1 |
+
+## Source Data Handling
+
+Observations and deterministic transformations are not counted as warnings. Quarantined rows are excluded because they cannot be graded safely without inventing medical content.
+
+### Informational Observations
+
+| Category | Count |
+| :--- | :--- |
+| Clinical cases lacking one or more response formats | 2367 |
+| Multi-source durable questions | 70 |
+
+<details>
+<summary>Representative samples</summary>
+
+* **Multi-source durable questions:** Row 14664 (ID: 15428)
+* **Multi-source durable questions:** Row 14671 (ID: 15421)
+* **Multi-source durable questions:** Row 14708 (ID: 15384)
+* **Multi-source durable questions:** Row 22444 (ID: 2712)
+* **Multi-source durable questions:** Row 22447 (ID: 2709)
+
+</details>
+
+### Deterministic Transformations
+
+| Category | Count |
+| :--- | :--- |
+| Question HTML converted to structured text | 1139 |
+| SCQ with multiple answer keys reclassified as MCQ | 34 |
+| Category matched to curriculum by normalized alias | 19 |
+| Non-SAQ accepted-answer metadata ignored | 3 |
+| Valid category-level content mapped to General subcategory | 2 |
+| Question latest year aligned to normalized occurrences | 1 |
+
+<details>
+<summary>Representative samples</summary>
+
+* **Question HTML converted to structured text:** Row 120 (ID: 216520)
+* **Question HTML converted to structured text:** Row 271 (ID: 630890)
+* **Question HTML converted to structured text:** Row 272 (ID: 630891)
+* **Question HTML converted to structured text:** Row 284 (ID: 630903)
+* **Question HTML converted to structured text:** Row 290 (ID: 630909)
+* **Valid category-level content mapped to General subcategory:** Row 827 (ID: 277423)
+* **Valid category-level content mapped to General subcategory:** Row 41447 (ID: 8538)
+* **SCQ with multiple answer keys reclassified as MCQ:** Row 1190 (ID: 496680)
+* **SCQ with multiple answer keys reclassified as MCQ:** Row 1437 (ID: 518698)
+* **SCQ with multiple answer keys reclassified as MCQ:** Row 1451 (ID: 518712)
+* **SCQ with multiple answer keys reclassified as MCQ:** Row 1456 (ID: 518717)
+* **SCQ with multiple answer keys reclassified as MCQ:** Row 2628 (ID: 496540)
+* **Category matched to curriculum by normalized alias:** Row 3713 (ID: 495826)
+* **Category matched to curriculum by normalized alias:** Row 3714 (ID: 495827)
+* **Category matched to curriculum by normalized alias:** Row 3715 (ID: 495828)
+* **Category matched to curriculum by normalized alias:** Row 3716 (ID: 495829)
+* **Category matched to curriculum by normalized alias:** Row 3717 (ID: 495830)
+* **Non-SAQ accepted-answer metadata ignored:** Row 3985 (ID: 519618)
+* **Non-SAQ accepted-answer metadata ignored:** Row 6847 (ID: 25736)
+* **Non-SAQ accepted-answer metadata ignored:** Row 56921 (ID: 34273)
+* **Question latest year aligned to normalized occurrences:** Exam year: declared year replaced by newest normalized occurrence for 0459f608-732f-597a-93c2-684ea6fe69f5: 2026 -> 2025
+
+</details>
+
+### Quarantined Defects
+
+| Category | Count |
+| :--- | :--- |
+| combination question with fewer than two choices | 33 |
+| combination question without exactly one correct choice | 30 |
+| clinical case cascade from invalid child (combination question without exactly one correct choice) | 26 |
+| MCQ without any correct option | 22 |
+| clinical case cascade from invalid child (MCQ without any correct option) | 13 |
+| missing canonical exam source occurrence | 12 |
+| clinical case declared question count mismatch (declared 10, found 9) | 9 |
+| clinical case declared question count mismatch (declared 8, found 7) | 7 |
+| clinical case cascade from invalid child (combination question with fewer than two choices) | 6 |
+| clinical case declared question count mismatch (declared 6, found 5) | 5 |
+| clinical case cascade from invalid child (empty question text) | 4 |
+| clinical case cascade from invalid child (duplicate option labels) | 4 |
+| clinical case declared question count mismatch (declared 5, found 2) | 2 |
+| choice question with fewer than two options | 2 |
+| empty question text | 2 |
+| clinical case cascade from invalid child (missing canonical exam source occurrence) | 2 |
+| duplicate option labels | 1 |
+
+<details>
+<summary>Representative samples</summary>
+
+* **combination question with fewer than two choices:** Row 24 (ID: 496777)
+* **combination question with fewer than two choices:** Row 1814 (ID: 216299)
+* **combination question with fewer than two choices:** Row 8740 (ID: 36184)
+* **combination question with fewer than two choices:** Row 10074 (ID: 31656)
+* **combination question with fewer than two choices:** Row 10283 (ID: 31609)
+* **combination question without exactly one correct choice:** Row 1583 (ID: 518831)
+* **combination question without exactly one correct choice:** Row 12727 (ID: 49563)
+* **combination question without exactly one correct choice:** Row 12942 (ID: 5012)
+* **combination question without exactly one correct choice:** Row 13369 (ID: 54922)
+* **combination question without exactly one correct choice:** Row 13515 (ID: 17945)
+* **MCQ without any correct option:** Row 2161 (ID: 607699)
+* **MCQ without any correct option:** Row 2206 (ID: 631593)
+* **MCQ without any correct option:** Row 2531 (ID: 490491)
+* **MCQ without any correct option:** Row 3545 (ID: 266395)
+* **MCQ without any correct option:** Row 3546 (ID: 266396)
+* **clinical case declared question count mismatch (declared 5, found 2):** Row 3484 (ID: 218249)
+* **clinical case declared question count mismatch (declared 5, found 2):** Row 3485 (ID: 218251)
+* **clinical case cascade from invalid child (MCQ without any correct option):** Row 3543 (ID: 266393)
+* **clinical case cascade from invalid child (MCQ without any correct option):** Row 3544 (ID: 266394)
+* **clinical case cascade from invalid child (MCQ without any correct option):** Row 3547 (ID: 266397)
+* **clinical case cascade from invalid child (MCQ without any correct option):** Row 6744 (ID: 25545)
+* **clinical case cascade from invalid child (MCQ without any correct option):** Row 6745 (ID: 25544)
+* **clinical case declared question count mismatch (declared 8, found 7):** Row 4182 (ID: 628763)
+* **clinical case declared question count mismatch (declared 8, found 7):** Row 4183 (ID: 628764)
+* **clinical case declared question count mismatch (declared 8, found 7):** Row 4184 (ID: 628765)
+* **clinical case declared question count mismatch (declared 8, found 7):** Row 4185 (ID: 628766)
+* **clinical case declared question count mismatch (declared 8, found 7):** Row 4186 (ID: 628767)
+* **choice question with fewer than two options:** Row 7695 (ID: 50883)
+* **choice question with fewer than two options:** Row 13347 (ID: 175960)
+* **clinical case cascade from invalid child (combination question without exactly one correct choice):** Row 14052 (ID: 16782)
+* **clinical case cascade from invalid child (combination question without exactly one correct choice):** Row 14053 (ID: 16781)
+* **clinical case cascade from invalid child (combination question without exactly one correct choice):** Row 14055 (ID: 16779)
+* **clinical case cascade from invalid child (combination question without exactly one correct choice):** Row 14056 (ID: 16778)
+* **clinical case cascade from invalid child (combination question without exactly one correct choice):** Row 14057 (ID: 16777)
+* **empty question text:** Row 14240 (ID: 48175)
+* **empty question text:** Row 22125 (ID: 48473)
+* **missing canonical exam source occurrence:** Row 14606 (ID: 53240)
+* **missing canonical exam source occurrence:** Row 22161 (ID: 214938)
+* **missing canonical exam source occurrence:** Row 22162 (ID: 214937)
+* **missing canonical exam source occurrence:** Row 22163 (ID: 214936)
+* **missing canonical exam source occurrence:** Row 22164 (ID: 214935)
+* **clinical case declared question count mismatch (declared 6, found 5):** Row 19852 (ID: 6)
+* **clinical case declared question count mismatch (declared 6, found 5):** Row 19853 (ID: 5)
+* **clinical case declared question count mismatch (declared 6, found 5):** Row 19854 (ID: 4)
+* **clinical case declared question count mismatch (declared 6, found 5):** Row 19855 (ID: 3)
+* **clinical case declared question count mismatch (declared 6, found 5):** Row 19856 (ID: 2)
+* **clinical case cascade from invalid child (empty question text):** Row 22126 (ID: 48472)
+* **clinical case cascade from invalid child (empty question text):** Row 22127 (ID: 48471)
+* **clinical case cascade from invalid child (empty question text):** Row 22128 (ID: 48470)
+* **clinical case cascade from invalid child (empty question text):** Row 22129 (ID: 48469)
+* **clinical case cascade from invalid child (missing canonical exam source occurrence):** Row 35382 (ID: 56728)
+* **clinical case cascade from invalid child (missing canonical exam source occurrence):** Row 35383 (ID: 56729)
+* **clinical case cascade from invalid child (duplicate option labels):** Row 39074 (ID: 53948)
+* **clinical case cascade from invalid child (duplicate option labels):** Row 39076 (ID: 53950)
+* **clinical case cascade from invalid child (duplicate option labels):** Row 39077 (ID: 53951)
+* **clinical case cascade from invalid child (duplicate option labels):** Row 39078 (ID: 53952)
+* **duplicate option labels:** Row 39075 (ID: 53949)
+* **clinical case declared question count mismatch (declared 10, found 9):** Row 40622 (ID: 30868)
+* **clinical case declared question count mismatch (declared 10, found 9):** Row 40623 (ID: 30867)
+* **clinical case declared question count mismatch (declared 10, found 9):** Row 40624 (ID: 30866)
+* **clinical case declared question count mismatch (declared 10, found 9):** Row 40625 (ID: 30865)
+* **clinical case declared question count mismatch (declared 10, found 9):** Row 40626 (ID: 30863)
+* **clinical case cascade from invalid child (combination question with fewer than two choices):** Row 50715 (ID: 44344)
+* **clinical case cascade from invalid child (combination question with fewer than two choices):** Row 50716 (ID: 44343)
+* **clinical case cascade from invalid child (combination question with fewer than two choices):** Row 50717 (ID: 44342)
+* **clinical case cascade from invalid child (combination question with fewer than two choices):** Row 50718 (ID: 44341)
+* **clinical case cascade from invalid child (combination question with fewer than two choices):** Row 50719 (ID: 44340)
+
+</details>
+
+## Breakdown by Question Type
+
+| Type | Count |
+| :--- | :--- |
+| combination | 7334 |
+| mcq | 6406 |
+| saq | 4791 |
+| scq | 40759 |
+
+## Breakdown by Exam Source
+
+| Source | Count |
+| :--- | :--- |
+| Externat Alger | 53772 |
+| Résidanat Alger | 5588 |
+
+## Builder Filter Readiness
+
+| Metric | Count |
+| :--- | :--- |
+| Missing exam source | 0 |
+| Missing year | 1304 |
+| Standalone questions | 46737 |
+| Clinical case questions | 12553 |
+| Questions with multiple exam years | 2449 |
+| Self-graded QROC questions | 4791 |
+| Occurrences with invalid years | 3 |
+
+## Breakdown by Year Range
+
+| Year range | Count |
+| :--- | :--- |
+| 2020-2029 | 33839 |
+| 2010-2019 | 15914 |
+| 2000-2009 | 7886 |
+| 1990-1999 | 347 |
+| Missing year | 1304 |
+
+## Breakdown by Category
+
+| Category | Count |
+| :--- | :--- |
+| Hépato-Gastro-Entérologie | 4110 |
+| MPR Ortho Rhumato | 3378 |
+| Endocrinologie | 3321 |
+| Cardiologie | 3315 |
+| Neurologie | 2766 |
+| Pneumologie | 2676 |
+| Gynécologie et Obstétrique | 2570 |
+| Pédiatrie | 2567 |
+| Anapathologie | 2342 |
+| O.R.L. | 2281 |
+| Hématologie | 1871 |
+| Histologie (2ème année) | 1826 |
+| Physiologie (2ème année) | 1738 |
+| Maladies infectieuses | 1551 |
+| Epidémiologie | 1509 |
+| Ophtalmologie | 1371 |
+| Pharmacologie | 1279 |
+| Anatomie (2ème année) | 1232 |
+| Médecine de travail | 1073 |
+| Microbiologie | 980 |
+| Urologie | 916 |
+| Gériatrie | 867 |
+| U.M.C. | 842 |
+| Immunologie clinique | 832 |
+| Psychiatrie | 826 |
+| Génétique | 823 |
+| Cytologie | 820 |
+| Radiologie | 772 |
+| Immunologie fondamentale | 764 |
+| Biochimie (2ème) | 759 |
+| Biochimie (1ère année) | 690 |
+| Biochimie (3ème) | 671 |
+| Anatomie (1ère année) | 603 |
+| Maladies de système | 578 |
+| Sémiologie | 554 |
+| Dermatologie | 533 |
+| Parasitologie | 529 |
+| Embryologie | 503 |
+| Histologie (1ère année) | 473 |
+| Physiologie (1ère année) | 410 |
+| Physiopathologie | 324 |
+| Néphrologie | 311 |
+| Médecine Légale | 256 |
+| Oncologie médicale | 252 |
+| Biophysique (2ème) | 176 |
+| Droit médical | 162 |
+| Economie de la santé | 129 |
+| Psychologie Médicale | 129 |
+| Biostatistique | 30 |
+
+## Actionable Validation Warnings
+
+Total warnings: **24**
+
+| Category | Count |
+| :--- | :--- |
+| Question text quality | 24 |
+
+<details>
+<summary>Click to view warning samples</summary>
+
+* Row 2536 (ID: 49e9d4ac-31b6-57e7-893a-7b898a95728e): Extremely short question text (length: 3).
+* Row 22159 (ID: 0aefc6a8-72b8-543c-9ab9-e6d53126e5e8): Extremely short question text (length: 4).
+* Row 22172 (ID: ed8a3728-1dff-5167-9d1e-e566d35ce1c9): Extremely short question text (length: 4).
+* Row 22184 (ID: 00bf70f7-1917-5867-8c87-aab43c4fe821): Extremely short question text (length: 4).
+* Row 22187 (ID: 1405bd9a-cb2b-5bc5-8f3a-14f9e9600b95): Extremely short question text (length: 4).
+* Row 22188 (ID: 4011d9f6-f1a7-5db0-8949-c16918a5ed13): Extremely short question text (length: 4).
+* Row 22189 (ID: 9f3ec17e-e6ce-5860-83d2-5d007839895a): Extremely short question text (length: 4).
+* Row 22190 (ID: 9604c2ae-8e60-5662-ab63-166c62c654e7): Extremely short question text (length: 4).
+* Row 22191 (ID: 0234b1ab-9601-5b45-a736-3540ef194c8e): Extremely short question text (length: 4).
+* Row 22192 (ID: abd652ae-3d04-56e9-8048-58840e39632d): Extremely short question text (length: 4).
+* Row 23385 (ID: bfc32db5-32b4-5550-9ec6-490b7a5e4893): Extremely short question text (length: 4).
+* Row 23386 (ID: 28ba853a-5938-5ac9-bd08-6c3c6474ec8b): Extremely short question text (length: 4).
+* Row 23388 (ID: ea096894-6fce-5d5d-9804-0a4ff0118cc2): Extremely short question text (length: 4).
+* Row 23389 (ID: be13b625-b3f4-56e4-853d-bd2dfd8ad24e): Extremely short question text (length: 4).
+* Row 23395 (ID: 53de9918-c444-55df-a7a1-6ca43e9b3de8): Extremely short question text (length: 4).
+* Row 23396 (ID: d986a847-9561-51ee-a93b-d5e74f399722): Extremely short question text (length: 4).
+* Row 23742 (ID: 176d954a-30b3-5976-a5ad-10fbabcbf5c0): Extremely short question text (length: 4).
+* Row 23753 (ID: dea58989-9599-5b04-ac33-25c1254ad544): Extremely short question text (length: 4).
+* Row 23755 (ID: 1bb9cd97-50fc-5cbc-b2ac-dce45ccfdce3): Extremely short question text (length: 4).
+* Row 23827 (ID: f7de134e-ba3a-5593-85e0-b6b30d775dbd): Extremely short question text (length: 4).
+* Row 23828 (ID: a14da1d7-692a-500c-a162-d07f64099e12): Extremely short question text (length: 4).
+* Row 23830 (ID: d37841e0-2467-501a-bc08-001846e59698): Extremely short question text (length: 4).
+* Row 23831 (ID: bf99373d-b7d4-50f0-8cee-fae8d38dd348): Extremely short question text (length: 4).
+* Row 23995 (ID: 54727e4a-ede0-5103-8d0a-9accb5d99227): Extremely short question text (length: 4).
+
+</details>
+
+## Audit Warnings
+
+* Exam occurrences retained for manual review: 3

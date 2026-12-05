@@ -1,0 +1,17 @@
+[
+  {
+    "id": "parity-fixture-001",
+    "text": "Which option is correct?",
+    "type": "QCS",
+    "categoryId": "parity-category",
+    "categoryName": "Parity category",
+    "subcategoryId": "parity-subcategory",
+    "subcategoryName": "Parity subcategory",
+    "difficulty": 1,
+    "Tag": [],
+    "suggestions": [
+      {"id": "A", "text": "Correct", "isCorrect": true},
+      {"id": "B", "text": "Incorrect", "isCorrect": false}
+    ]
+  }
+]

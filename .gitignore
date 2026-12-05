@@ -1,0 +1,13 @@
+/target
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+/storage
+/bootstrap/cache
+.DS_Store
+Thumbs.db
+*.pdb
+**/*.rs.bk

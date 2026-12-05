@@ -1,0 +1,147 @@
+{
+  "formatVersion": 1,
+  "defaultPackId": "algiers",
+  "packs": [
+    {
+      "id": "algiers",
+      "label": "Algiers",
+      "sourceDirectory": "algiers",
+      "taxonomy": "algiers/algiers_curriculum_taxonomy.json",
+      "identityRegistry": "algiers/algiers_content_identity_registry.json",
+      "allowMissingExamOccurrences": false,
+      "duplicateRevisionPolicy": "later-input-wins"
+    },
+    {
+      "id": "annaba",
+      "label": "Annaba",
+      "sourceDirectory": "annaba",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-annaba",
+        "taxonomyAuthority": "icosion-curriculum-annaba",
+        "collectionAuthority": "icosion-legacy-annaba"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "batna",
+      "label": "Batna",
+      "sourceDirectory": "batna",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-batna",
+        "taxonomyAuthority": "icosion-curriculum-batna",
+        "collectionAuthority": "icosion-legacy-batna"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "bejaia",
+      "label": "Béjaïa",
+      "sourceDirectory": "bejaia",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-bejaia",
+        "taxonomyAuthority": "icosion-curriculum-bejaia",
+        "collectionAuthority": "icosion-legacy-bejaia"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "blida",
+      "label": "Blida",
+      "sourceDirectory": "blida",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-blida",
+        "taxonomyAuthority": "icosion-curriculum-blida",
+        "collectionAuthority": "icosion-legacy-blida"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "constantine",
+      "label": "Constantine",
+      "sourceDirectory": "constantine",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-constantine",
+        "taxonomyAuthority": "icosion-curriculum-constantine",
+        "collectionAuthority": "icosion-legacy-constantine"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "mostaganem",
+      "label": "Mostaganem",
+      "sourceDirectory": "mostaganem",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-mostaganem",
+        "taxonomyAuthority": "icosion-curriculum-mostaganem",
+        "collectionAuthority": "icosion-legacy-mostaganem"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "oran",
+      "label": "Oran",
+      "sourceDirectory": "oran",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-oran",
+        "taxonomyAuthority": "icosion-curriculum-oran",
+        "collectionAuthority": "icosion-legacy-oran"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "setif",
+      "label": "Sétif",
+      "sourceDirectory": "setif",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-setif",
+        "taxonomyAuthority": "icosion-curriculum-setif",
+        "collectionAuthority": "icosion-legacy-setif"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "sidi_bel_abbes",
+      "label": "Sidi Bel Abbès",
+      "sourceDirectory": "sidi_bel_abbes",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-sidi_bel_abbes",
+        "taxonomyAuthority": "icosion-curriculum-sidi_bel_abbes",
+        "collectionAuthority": "icosion-legacy-sidi_bel_abbes"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "tizi_ouzou",
+      "label": "Tizi Ouzou",
+      "sourceDirectory": "tizi_ouzou",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-tizi_ouzou",
+        "taxonomyAuthority": "icosion-curriculum-tizi_ouzou",
+        "collectionAuthority": "icosion-legacy-tizi_ouzou"
+      },
+      "allowMissingExamOccurrences": true
+    },
+    {
+      "id": "tlemcen",
+      "label": "Tlemcen",
+      "sourceDirectory": "tlemcen",
+      "taxonomy": "auto",
+      "identity": {
+        "sourceAuthority": "icosion-legacy-tlemcen",
+        "taxonomyAuthority": "icosion-curriculum-tlemcen",
+        "collectionAuthority": "icosion-legacy-tlemcen"
+      },
+      "allowMissingExamOccurrences": true
+    }
+  ]
+}

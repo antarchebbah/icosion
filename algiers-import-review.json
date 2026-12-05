@@ -1,0 +1,25 @@
+{
+  "status": "ready",
+  "authority": "algiers-medical-curriculum",
+  "inputHash": "5abe2f898c0845ed9ab16961f3e39e81d6d09a149cb5ca108c615a9fc42d2cd1",
+  "duplicatePolicy": "later-input-wins",
+  "sourceFiles": [
+    {
+      "sourcePath": "question_snapshot/data/algiers/algiers_quizzes1.json",
+      "rowCount": 4170,
+      "sha256": "436d4ea5f540085c594654527c2687897be8e64e166910301a6421dfaebbc2a1"
+    },
+    {
+      "sourcePath": "question_snapshot/data/algiers/algiers_quizzes2.json",
+      "rowCount": 43675,
+      "sha256": "141f318ca2326aa049be5cc72ef1cc844cfd1b0ae7d5ba9fb9700527ded114c7"
+    }
+  ],
+  "totalSourceRows": 47845,
+  "uniqueQuestions": 43326,
+  "duplicatesIgnored": 0,
+  "revisionsOverridden": 4519,
+  "taxonomyResolved": 43326,
+  "taxonomyQuarantined": 0,
+  "diagnostics": []
+}

@@ -1,0 +1,58 @@
+name: Rust quality
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "integration/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Format, test, and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.0
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Compare Rust and Python Algiers question contracts
+        run: |
+          cargo run --locked --bin question_parity -- \
+            question_snapshot/data/algiers/algiers_quizzes1.json \
+            question_snapshot/data/algiers/algiers_quizzes2.json \
+            > "$RUNNER_TEMP/rust-question-parity.json"
+          python question_snapshot/compare_question_parity.py \
+            --rust-output "$RUNNER_TEMP/rust-question-parity.json" \
+            question_snapshot/data/algiers/algiers_quizzes1.json \
+            question_snapshot/data/algiers/algiers_quizzes2.json
