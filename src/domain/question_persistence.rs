@@ -5,7 +5,6 @@
 //! unsupported until their server-side storage contract is added.
 
 use laravel::db;
-use sha2::{Digest, Sha256};
 use serde_json::Value;
 
 use super::{
@@ -100,7 +99,6 @@ pub async fn persist_question_import(
 
         let question_id = stable_taxonomy_id(QUESTION_AUTHORITY, &question.source_id);
         let source_key = format!("{QUESTION_AUTHORITY}:{}", question.source_id);
-        let revision_hash = sha256(&question.payload);
         let subcategory_id = placement.subcategory_id.clone();
         let response_type = response_type.as_code().to_owned();
         let difficulty = first_integer(&question.payload, &["difficulty", "level"]);
@@ -223,14 +221,6 @@ fn first_integer(payload: &Value, keys: &[&str]) -> Option<i64> {
     })
 }
 
-fn sha256(payload: &Value) -> String {
-    let bytes = serde_json::to_vec(payload).unwrap_or_default();
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
-}
-
 fn issue(
     question: &super::question::models::ImportedQuestion,
     code: &str,
@@ -247,7 +237,7 @@ fn issue(
 
 #[cfg(test)]
 mod tests {
-    use super::{first_integer, first_text, sha256};
+    use super::{first_integer, first_text};
     use serde_json::json;
 
     #[test]
@@ -256,12 +246,5 @@ mod tests {
         assert_eq!(first_text(&payload, &["text", "question"]), Some("Prompt".into()));
         assert_eq!(first_integer(&payload, &["difficulty"]), Some(3));
         assert_eq!(first_text(&payload, &["bad"]), None);
-    }
-
-    #[test]
-    fn payload_hash_is_stable_for_the_same_json_value() {
-        let payload = json!({"id":"q1","text":"Prompt"});
-        assert_eq!(sha256(&payload), sha256(&payload));
-        assert_eq!(sha256(&payload).len(), 64);
     }
 }
