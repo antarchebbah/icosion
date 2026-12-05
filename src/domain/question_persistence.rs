@@ -8,10 +8,8 @@ use laravel::db;
 use serde_json::Value;
 
 use super::{
-    answers::normalize_answer_contract,
-    question::models::QuestionImportBatch,
-    taxonomy::stable_taxonomy_id,
-    taxonomy_persistence::persist_taxonomy_resolution,
+    answers::normalize_answer_contract, question::models::QuestionImportBatch,
+    taxonomy::stable_taxonomy_id, taxonomy_persistence::persist_taxonomy_resolution,
     taxonomy_resolution::TaxonomyResolutionBatch,
 };
 
@@ -53,11 +51,9 @@ pub async fn persist_question_import(
             question.source_path == diagnostic.source_path
                 && question.row_index == diagnostic.row_index
         }) {
-            report.issues.push(issue(
-                question,
-                diagnostic.code,
-                &diagnostic.message,
-            ));
+            report
+                .issues
+                .push(issue(question, diagnostic.code, &diagnostic.message));
         }
     }
     for (index, question) in batch.questions.iter().enumerate() {
@@ -68,7 +64,9 @@ pub async fn persist_question_import(
 
         let contract = normalize_answer_contract(&question.payload);
         if let Some(reason) = contract.quarantine_reason.as_deref() {
-            report.issues.push(issue(question, "invalid_answer_contract", reason));
+            report
+                .issues
+                .push(issue(question, "invalid_answer_contract", reason));
             report.quarantined_questions += 1;
             continue;
         }
@@ -186,9 +184,10 @@ pub async fn persist_question_import(
 
         if response_type == "saq" {
             let grading_mode = "self";
-            let rubric_json = contract.saq_grading_criteria.as_ref().map(|value| {
-                serde_json::to_string(value).unwrap_or_else(|_| "null".to_owned())
-            });
+            let rubric_json = contract
+                .saq_grading_criteria
+                .as_ref()
+                .map(|value| serde_json::to_string(value).unwrap_or_else(|_| "null".to_owned()));
             db::query!(
                 "INSERT INTO saq_grading_contracts (question_id, grading_mode, rubric_json)
                  VALUES ({question_id}, {grading_mode}, {rubric_json})
@@ -243,7 +242,9 @@ fn first_text(payload: &Value, keys: &[&str]) -> Option<String> {
 fn first_integer(payload: &Value, keys: &[&str]) -> Option<i64> {
     keys.iter().find_map(|key| {
         let value = payload.get(*key)?;
-        value.as_i64().or_else(|| value.as_str()?.trim().parse().ok())
+        value
+            .as_i64()
+            .or_else(|| value.as_str()?.trim().parse().ok())
     })
 }
 
@@ -269,7 +270,10 @@ mod tests {
     #[test]
     fn reads_prompt_and_numeric_fields_without_coercing_objects() {
         let payload = json!({"question":"  Prompt  ","difficulty":"3","bad":{"text":"no"}});
-        assert_eq!(first_text(&payload, &["text", "question"]), Some("Prompt".into()));
+        assert_eq!(
+            first_text(&payload, &["text", "question"]),
+            Some("Prompt".into())
+        );
         assert_eq!(first_integer(&payload, &["difficulty"]), Some(3));
         assert_eq!(first_text(&payload, &["bad"]), None);
     }
