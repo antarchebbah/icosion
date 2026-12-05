@@ -131,17 +131,17 @@ pub async fn persist_question_import(
         db::query!(
             "DELETE FROM answer_options WHERE question_id = {question_id}"
         )
-        .delete()
+        .statement()
         .await?;
         db::query!(
             "DELETE FROM combination_choices WHERE question_id = {question_id}"
         )
-        .delete()
+        .statement()
         .await?;
         db::query!(
             "DELETE FROM saq_grading_contracts WHERE question_id = {question_id}"
         )
-        .delete()
+        .statement()
         .await?;
 
         for (option_index, option) in contract.options.iter().enumerate() {
