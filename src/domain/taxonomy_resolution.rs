@@ -69,22 +69,31 @@ pub fn resolve_reviewed_taxonomy(
         let category_label = non_blank(item.category_label.as_deref());
         let Some(category_id) = category_id else {
             result.placements.push(None);
-            result.diagnostics.push(diagnostic(item, "missing_category_id",
-                "source category ID is required for reviewed taxonomy resolution"));
+            result.diagnostics.push(diagnostic(
+                item,
+                "missing_category_id",
+                "source category ID is required for reviewed taxonomy resolution",
+            ));
             continue;
         };
 
         let Some(category_label) = category_label else {
             result.placements.push(None);
-            result.diagnostics.push(diagnostic(item, "missing_category_label",
-                "source category label is required as resolution evidence"));
+            result.diagnostics.push(diagnostic(
+                item,
+                "missing_category_label",
+                "source category label is required as resolution evidence",
+            ));
             continue;
         };
 
         let (Some(module), inferred) = taxonomy.resolve(category_id, category_label) else {
             result.placements.push(None);
-            result.diagnostics.push(diagnostic(item, "unknown_or_ambiguous_category",
-                "category did not match a reviewed source key, name, or unique alias"));
+            result.diagnostics.push(diagnostic(
+                item,
+                "unknown_or_ambiguous_category",
+                "category did not match a reviewed source key, name, or unique alias",
+            ));
             continue;
         };
 
@@ -92,25 +101,44 @@ pub fn resolve_reviewed_taxonomy(
             non_blank(item.subcategory_source_id.as_deref()),
             non_blank(item.subcategory_label.as_deref()),
         ) {
-            (None, None) => (taxonomy.general_subcategory.source_key_suffix.as_str(),
-                taxonomy.general_subcategory.name.as_str(), 0),
+            (None, None) => (
+                taxonomy.general_subcategory.source_key_suffix.as_str(),
+                taxonomy.general_subcategory.name.as_str(),
+                0,
+            ),
             (Some(key), Some(name)) => (key, name, 1),
             (None, Some(_)) => {
                 result.placements.push(None);
-                result.diagnostics.push(diagnostic(item, "missing_subcategory_id",
-                    "a named source subcategory must have its exact source ID"));
+                result.diagnostics.push(diagnostic(
+                    item,
+                    "missing_subcategory_id",
+                    "a named source subcategory must have its exact source ID",
+                ));
                 continue;
             }
             (Some(_), None) => {
                 result.placements.push(None);
-                result.diagnostics.push(diagnostic(item, "missing_subcategory_label",
-                    "a source subcategory ID must have a non-empty display label"));
+                result.diagnostics.push(diagnostic(
+                    item,
+                    "missing_subcategory_label",
+                    "a source subcategory ID must have a non-empty display label",
+                ));
                 continue;
             }
         };
 
-        match make_placement(item, authority, &module.source_key, &module.name,
-            module.study_level, module.order_index, inferred, topic_key, topic_name, topic_order) {
+        match make_placement(
+            item,
+            authority,
+            &module.source_key,
+            &module.name,
+            module.study_level,
+            module.order_index,
+            inferred,
+            topic_key,
+            topic_name,
+            topic_order,
+        ) {
             Ok(placement) => result.placements.push(Some(placement)),
             Err((code, message)) => {
                 result.placements.push(None);
@@ -135,18 +163,25 @@ pub fn resolve_auto_taxonomy(
             non_blank(item.category_source_id.as_deref()),
             non_blank(item.category_label.as_deref()),
         ) {
-            *category_labels.entry(id.to_owned()).or_default()
-                .entry(label.to_owned()).or_default() += 1;
+            *category_labels
+                .entry(id.to_owned())
+                .or_default()
+                .entry(label.to_owned())
+                .or_default() += 1;
         }
     }
 
-    let winners: BTreeMap<String, String> = category_labels.into_iter().filter_map(|(id, labels)| {
-        labels.into_iter()
-            .max_by(|(label_a, count_a), (label_b, count_b)| {
-                count_a.cmp(count_b).then_with(|| label_b.cmp(label_a))
-            })
-            .map(|(label, _)| (id, label))
-    }).collect();
+    let winners: BTreeMap<String, String> = category_labels
+        .into_iter()
+        .filter_map(|(id, labels)| {
+            labels
+                .into_iter()
+                .max_by(|(label_a, count_a), (label_b, count_b)| {
+                    count_a.cmp(count_b).then_with(|| label_b.cmp(label_a))
+                })
+                .map(|(label, _)| (id, label))
+        })
+        .collect();
 
     let mut result = TaxonomyResolutionBatch {
         placements: Vec::with_capacity(evidence.len()),
@@ -156,14 +191,20 @@ pub fn resolve_auto_taxonomy(
     for item in evidence {
         let Some(category_id) = non_blank(item.category_source_id.as_deref()) else {
             result.placements.push(None);
-            result.diagnostics.push(diagnostic(item, "missing_category_id",
-                "auto taxonomy requires an exact source category ID"));
+            result.diagnostics.push(diagnostic(
+                item,
+                "missing_category_id",
+                "auto taxonomy requires an exact source category ID",
+            ));
             continue;
         };
         let Some(category_name) = winners.get(category_id) else {
             result.placements.push(None);
-            result.diagnostics.push(diagnostic(item, "missing_category_label",
-                "auto taxonomy requires at least one non-empty source category label"));
+            result.diagnostics.push(diagnostic(
+                item,
+                "missing_category_label",
+                "auto taxonomy requires at least one non-empty source category label",
+            ));
             continue;
         };
 
@@ -175,20 +216,36 @@ pub fn resolve_auto_taxonomy(
             (Some(id), Some(name)) => (id.to_owned(), name.to_owned(), 1),
             (None, Some(_)) => {
                 result.placements.push(None);
-                result.diagnostics.push(diagnostic(item, "missing_subcategory_id",
-                    "a named source subcategory must have its exact source ID"));
+                result.diagnostics.push(diagnostic(
+                    item,
+                    "missing_subcategory_id",
+                    "a named source subcategory must have its exact source ID",
+                ));
                 continue;
             }
             (Some(_), None) => {
                 result.placements.push(None);
-                result.diagnostics.push(diagnostic(item, "missing_subcategory_label",
-                    "a source subcategory ID must have a non-empty display label"));
+                result.diagnostics.push(diagnostic(
+                    item,
+                    "missing_subcategory_label",
+                    "a source subcategory ID must have a non-empty display label",
+                ));
                 continue;
             }
         };
 
-        match make_placement(item, authority, category_id, category_name, None, 0, false,
-            &topic_key, &topic_name, topic_order) {
+        match make_placement(
+            item,
+            authority,
+            category_id,
+            category_name,
+            None,
+            0,
+            false,
+            &topic_key,
+            &topic_name,
+            topic_order,
+        ) {
             Ok(placement) => result.placements.push(Some(placement)),
             Err((code, message)) => {
                 result.placements.push(None);
@@ -212,22 +269,38 @@ fn make_placement(
     subcategory_order: u32,
 ) -> Result<TaxonomyPlacement, (&'static str, &'static str)> {
     if category_key.trim().is_empty() || category_name.trim().is_empty() {
-        return Err(("invalid_category", "resolved category key and name must be non-empty"));
+        return Err((
+            "invalid_category",
+            "resolved category key and name must be non-empty",
+        ));
     }
     if subcategory_key.trim().is_empty() || subcategory_name.trim().is_empty() {
-        return Err(("invalid_subcategory", "resolved subcategory key and name must be non-empty"));
+        return Err((
+            "invalid_subcategory",
+            "resolved subcategory key and name must be non-empty",
+        ));
     }
     let category_source_key = format!("{authority}:{category_key}");
     let subcategory_source_key = format!("{category_source_key}:{subcategory_key}");
     let source_category_id = non_blank(item.category_source_id.as_deref())
         .ok_or(("missing_category_id", "source category ID is required"))?;
     let source_subcategory_id = non_blank(item.subcategory_source_id.as_deref()).map(str::to_owned);
-    let source_category_labels = item.category_label.iter()
+    let source_category_labels = item
+        .category_label
+        .iter()
         .filter_map(|label| non_blank(Some(label)))
-        .map(str::to_owned).collect::<BTreeSet<_>>().into_iter().collect();
-    let source_subcategory_labels = item.subcategory_label.iter()
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let source_subcategory_labels = item
+        .subcategory_label
+        .iter()
         .filter_map(|label| non_blank(Some(label)))
-        .map(str::to_owned).collect::<BTreeSet<_>>().into_iter().collect();
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
 
     Ok(TaxonomyPlacement {
         category_id: stable_taxonomy_id(authority, &category_source_key),
@@ -251,7 +324,11 @@ fn non_blank(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
 }
 
-fn diagnostic(item: &TaxonomyEvidence, code: &'static str, message: &'static str) -> TaxonomyDiagnostic {
+fn diagnostic(
+    item: &TaxonomyEvidence,
+    code: &'static str,
+    message: &'static str,
+) -> TaxonomyDiagnostic {
     TaxonomyDiagnostic {
         source_path: item.source_path.clone(),
         row_index: item.row_index,
@@ -268,7 +345,12 @@ fn diagnostic(item: &TaxonomyEvidence, code: &'static str, message: &'static str
 mod tests {
     use super::*;
 
-    fn row(category_id: Option<&str>, category: Option<&str>, topic_id: Option<&str>, topic: Option<&str>) -> TaxonomyEvidence {
+    fn row(
+        category_id: Option<&str>,
+        category: Option<&str>,
+        topic_id: Option<&str>,
+        topic: Option<&str>,
+    ) -> TaxonomyEvidence {
         TaxonomyEvidence {
             source_path: "pack/questions.json".into(),
             row_index: 0,
@@ -282,18 +364,42 @@ mod tests {
     #[test]
     fn auto_taxonomy_uses_exact_ids_and_deterministic_most_frequent_label() {
         let evidence = vec![
-            row(Some("cat-1"), Some("Cardiology"), Some("topic-1"), Some("ECG")),
-            row(Some("cat-1"), Some("Cardiology"), Some("topic-1"), Some("ECG")),
+            row(
+                Some("cat-1"),
+                Some("Cardiology"),
+                Some("topic-1"),
+                Some("ECG"),
+            ),
+            row(
+                Some("cat-1"),
+                Some("Cardiology"),
+                Some("topic-1"),
+                Some("ECG"),
+            ),
             row(Some("cat-1"), Some("Cardio"), Some("topic-1"), Some("ECG")),
             row(Some("cat-2"), Some("Cardiology"), None, None),
         ];
         let result = resolve_auto_taxonomy(&evidence, "pack-a", "General");
         assert_eq!(result.diagnostics.len(), 0);
-        assert_eq!(result.placements[0].as_ref().unwrap().category_name, "Cardiology");
-        assert_eq!(result.placements[2].as_ref().unwrap().category_name, "Cardiology");
-        assert_eq!(result.placements[0].as_ref().unwrap().subcategory_source_key,
-            "pack-a:cat-1:topic-1");
-        assert_eq!(result.placements[3].as_ref().unwrap().subcategory_name, "General");
+        assert_eq!(
+            result.placements[0].as_ref().unwrap().category_name,
+            "Cardiology"
+        );
+        assert_eq!(
+            result.placements[2].as_ref().unwrap().category_name,
+            "Cardiology"
+        );
+        assert_eq!(
+            result.placements[0]
+                .as_ref()
+                .unwrap()
+                .subcategory_source_key,
+            "pack-a:cat-1:topic-1"
+        );
+        assert_eq!(
+            result.placements[3].as_ref().unwrap().subcategory_name,
+            "General"
+        );
         assert_eq!(result.placements[0].as_ref().unwrap().study_level, None);
     }
 
@@ -334,14 +440,29 @@ mod tests {
         assert!(result.placements[0].is_some());
         assert!(result.placements[1].is_none());
         assert_eq!(result.placements[0].as_ref().unwrap().study_level, Some(2));
-        assert!(!result.placements[0].as_ref().unwrap().category_name_inferred);
+        assert!(
+            !result.placements[0]
+                .as_ref()
+                .unwrap()
+                .category_name_inferred
+        );
     }
 
     #[test]
     fn subcategory_keys_are_category_qualified() {
         let evidence = vec![
-            row(Some("cat-a"), Some("A"), Some("shared-topic"), Some("Shared")),
-            row(Some("cat-b"), Some("B"), Some("shared-topic"), Some("Shared")),
+            row(
+                Some("cat-a"),
+                Some("A"),
+                Some("shared-topic"),
+                Some("Shared"),
+            ),
+            row(
+                Some("cat-b"),
+                Some("B"),
+                Some("shared-topic"),
+                Some("Shared"),
+            ),
         ];
         let result = resolve_auto_taxonomy(&evidence, "pack", "General");
         let first = result.placements[0].as_ref().unwrap();
