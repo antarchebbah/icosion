@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::taxonomy::{CurriculumTaxonomy, stable_taxonomy_id};
 use super::question::models::QuestionImportBatch;
+use super::taxonomy::{CurriculumTaxonomy, stable_taxonomy_id};
 
 /// Raw category/topic evidence attached to one source question before
 /// taxonomy resolution. IDs are source identifiers, never display labels.
@@ -279,7 +279,12 @@ pub fn resolve_import_batch_reviewed_taxonomy(
             ),
             category_label: first_payload_string(
                 &question.payload,
-                &["categoryName", "category_name", "categoryLabel", "category_label"],
+                &[
+                    "categoryName",
+                    "category_name",
+                    "categoryLabel",
+                    "category_label",
+                ],
             ),
             subcategory_source_id: first_payload_string(
                 &question.payload,
@@ -464,14 +469,17 @@ mod tests {
     fn reviewed_resolver_consumes_import_batch_and_preserves_alignment_and_provenance() {
         use super::super::question::models::{ImportedQuestion, QuestionImportBatch};
 
-        let taxonomy = super::super::taxonomy::parse_taxonomy(r#"{
+        let taxonomy = super::super::taxonomy::parse_taxonomy(
+            r#"{
             "version": 1,
             "description": "test",
             "generalSubcategory": {"sourceKeySuffix":"general","name":"General"},
             "modules": [
                 {"sourceKey":"cat-1","name":"Cardiology","studyLevel":2,"orderIndex":3}
             ]
-        }"#).unwrap();
+        }"#,
+        )
+        .unwrap();
         let batch = QuestionImportBatch {
             questions: vec![
                 ImportedQuestion {
@@ -501,7 +509,10 @@ mod tests {
         assert_eq!(resolved.placements.len(), batch.questions.len());
         assert!(resolved.placements[0].is_some());
         assert!(resolved.placements[1].is_none());
-        assert_eq!(resolved.placements[0].as_ref().unwrap().subcategory_name, "ECG");
+        assert_eq!(
+            resolved.placements[0].as_ref().unwrap().subcategory_name,
+            "ECG"
+        );
         assert_eq!(resolved.diagnostics.len(), 1);
         assert_eq!(resolved.diagnostics[0].source_path, "second.json");
         assert_eq!(resolved.diagnostics[0].row_index, 2);
@@ -571,9 +582,24 @@ mod tests {
     #[test]
     fn placements_preserve_all_labels_observed_for_source_ids() {
         let evidence = vec![
-            row(Some("cat-1"), Some("Cardiology"), Some("topic-1"), Some("ECG")),
-            row(Some("cat-1"), Some("Cardio"), Some("topic-1"), Some("Electrocardiography")),
-            row(Some("cat-1"), Some("Cardiology"), Some("topic-2"), Some("Arrhythmia")),
+            row(
+                Some("cat-1"),
+                Some("Cardiology"),
+                Some("topic-1"),
+                Some("ECG"),
+            ),
+            row(
+                Some("cat-1"),
+                Some("Cardio"),
+                Some("topic-1"),
+                Some("Electrocardiography"),
+            ),
+            row(
+                Some("cat-1"),
+                Some("Cardiology"),
+                Some("topic-2"),
+                Some("Arrhythmia"),
+            ),
         ];
         let result = resolve_auto_taxonomy(&evidence, "pack-a", "General");
         let first = result.placements[0].as_ref().unwrap();
