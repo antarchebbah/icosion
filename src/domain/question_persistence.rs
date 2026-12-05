@@ -47,6 +47,18 @@ pub async fn persist_question_import(
     persist_taxonomy_resolution(taxonomy, &language_code).await?;
 
     let mut report = QuestionPersistenceReport::default();
+    for diagnostic in &taxonomy.diagnostics {
+        if let Some(question) = batch.questions.iter().find(|question| {
+            question.source_path == diagnostic.source_path
+                && question.row_index == diagnostic.row_index
+        }) {
+            report.issues.push(issue(
+                question,
+                diagnostic.code,
+                &diagnostic.message,
+            ));
+        }
+    }
     for (index, question) in batch.questions.iter().enumerate() {
         let Some(placement) = taxonomy.placements.get(index).and_then(Option::as_ref) else {
             report.quarantined_questions += 1;
@@ -111,7 +123,7 @@ pub async fn persist_question_import(
                  subcategory_id = excluded.subcategory_id,
                  response_type = excluded.response_type,
                  difficulty = excluded.difficulty,
-                 revision = questions.revision + 1,
+                 revision = questions.revision,
                  updated_at = CURRENT_TIMESTAMP"
         )
         .insert()
