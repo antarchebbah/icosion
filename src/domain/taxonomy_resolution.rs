@@ -146,6 +146,7 @@ pub fn resolve_reviewed_taxonomy(
             }
         }
     }
+    aggregate_source_labels(&mut result, evidence);
     result
 }
 
@@ -253,7 +254,50 @@ pub fn resolve_auto_taxonomy(
             }
         }
     }
+    aggregate_source_labels(&mut result, evidence);
     result
+}
+
+fn aggregate_source_labels(result: &mut TaxonomyResolutionBatch, evidence: &[TaxonomyEvidence]) {
+    let mut category_labels: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut subcategory_labels: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+
+    for item in evidence {
+        let Some(category_id) = non_blank(item.category_source_id.as_deref()) else {
+            continue;
+        };
+        if let Some(label) = non_blank(item.category_label.as_deref()) {
+            category_labels
+                .entry(category_id.to_owned())
+                .or_default()
+                .insert(label.to_owned());
+        }
+        if let (Some(subcategory_id), Some(label)) = (
+            non_blank(item.subcategory_source_id.as_deref()),
+            non_blank(item.subcategory_label.as_deref()),
+        ) {
+            subcategory_labels
+                .entry((category_id.to_owned(), subcategory_id.to_owned()))
+                .or_default()
+                .insert(label.to_owned());
+        }
+    }
+
+    for placement in result.placements.iter_mut().flatten() {
+        placement.source_category_labels = category_labels
+            .get(&placement.source_category_id)
+            .map(|labels| labels.iter().cloned().collect())
+            .unwrap_or_default();
+        placement.source_subcategory_labels = placement
+            .source_subcategory_id
+            .as_ref()
+            .and_then(|subcategory_id| {
+                subcategory_labels
+                    .get(&(placement.source_category_id.clone(), subcategory_id.clone()))
+            })
+            .map(|labels| labels.iter().cloned().collect())
+            .unwrap_or_default();
+    }
 }
 
 fn make_placement(
@@ -419,6 +463,25 @@ mod tests {
         assert_eq!(result.diagnostics[2].code, "missing_category_label");
         assert_eq!(result.diagnostics[3].code, "missing_subcategory_label");
         assert_eq!(result.diagnostics[0].source_path, "pack/questions.json");
+    }
+
+    #[test]
+    fn placements_preserve_all_labels_observed_for_source_ids() {
+        let evidence = vec![
+            row(Some("cat-1"), Some("Cardiology"), Some("topic-1"), Some("ECG")),
+            row(Some("cat-1"), Some("Cardio"), Some("topic-1"), Some("Electrocardiography")),
+            row(Some("cat-1"), Some("Cardiology"), Some("topic-2"), Some("Arrhythmia")),
+        ];
+        let result = resolve_auto_taxonomy(&evidence, "pack-a", "General");
+        let first = result.placements[0].as_ref().unwrap();
+        assert_eq!(
+            first.source_category_labels,
+            vec!["Cardio".to_owned(), "Cardiology".to_owned()]
+        );
+        assert_eq!(
+            first.source_subcategory_labels,
+            vec!["ECG".to_owned(), "Electrocardiography".to_owned()]
+        );
     }
 
     #[test]
