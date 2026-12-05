@@ -4,6 +4,7 @@
 //! category and subcategory identities. Combination questions are reported as
 //! unsupported until their server-side storage contract is added.
 
+use laravel::db;
 use sha2::{Digest, Sha256};
 use serde_json::Value;
 
@@ -134,7 +135,7 @@ pub async fn persist_question_import(
                 &format!("{}:option:{}", question.source_id, option.label),
             );
             let option_order = option_index as i64;
-            let is_correct = i64::from(option.is_correct);
+            let is_correct = if option.is_correct { 1_i64 } else { 0_i64 };
             let label = option.label.clone();
             let body = option.text.clone();
             db::query!(
