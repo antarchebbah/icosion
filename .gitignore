@@ -11,3 +11,4 @@
 Thumbs.db
 *.pdb
 **/*.rs.bk
+/algiers-import-review.json
