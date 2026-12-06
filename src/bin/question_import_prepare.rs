@@ -64,9 +64,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .count();
     let quarantined = prepared.resolution.placements.len() - resolved;
     let revision_audit = build_revision_audit(&ledger.occurrences, &prepared.batch);
+    let clinical_case_audit =
+        build_clinical_case_audit(&ledger.occurrences, &prepared.batch);
+    let clinical_case_blocked = clinical_case_audit["blockingIssueCount"]
+        .as_u64()
+        .unwrap_or_default()
+        > 0;
 
     let output = json!({
-        "status": if quarantined == 0 {
+        "status": if clinical_case_blocked {
+            "blocked_clinical_case_membership"
+        } else if quarantined == 0 {
             "taxonomy_ready_not_import_approved"
         } else {
             "review_required"
@@ -99,6 +107,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         "taxonomyResolved": resolved,
         "taxonomyQuarantined": quarantined,
         "revisionAudit": revision_audit,
+        "clinicalCaseAudit": clinical_case_audit,
         "diagnostics": prepared.resolution.diagnostics.iter().map(|item| json!({
             "sourcePath": item.source_path,
             "rowIndex": item.row_index,
@@ -204,6 +213,219 @@ fn build_revision_audit(occurrences: &[QuestionOccurrence], batch: &QuestionImpo
         "contentRevisionTransitions": content_revisions,
         "groups": groups
     })
+}
+
+/// Audit clinical-case membership using the selected question winners. This is
+/// deliberately a blocking read-only preflight check: source occurrences remain
+/// in the ledger, but only the selected winner contributes canonical membership.
+fn build_clinical_case_audit(
+    occurrences: &[QuestionOccurrence],
+    batch: &QuestionImportBatch,
+) -> Value {
+    let winners: HashSet<(&str, &str, usize)> = batch
+        .questions
+        .iter()
+        .map(|question| {
+            (
+                question.source_id.as_str(),
+                question.source_path.as_str(),
+                question.row_index,
+            )
+        })
+        .collect();
+
+    let mut grouped: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    for occurrence in occurrences {
+        if !winners.contains(&(
+            occurrence.external_id.as_str(),
+            occurrence.source_path.as_str(),
+            occurrence.row_index,
+        )) {
+            continue;
+        }
+        let Some(case_key) = raw_case_key(&occurrence.payload) else {
+            continue;
+        };
+        let (position, declared_total) = parse_case_position(
+            occurrence.payload.get("casClinik").and_then(Value::as_str),
+        );
+        grouped.entry(case_key).or_default().push(json!({
+            "questionId": occurrence.external_id,
+            "sourcePath": occurrence.source_path,
+            "rowIndex": occurrence.row_index,
+            "casePosition": occurrence.payload.get("casClinik"),
+            "parsedPosition": position,
+            "declaredTotal": declared_total
+        }));
+    }
+
+    let mut cases = Vec::new();
+    let mut issues = Vec::new();
+    for (case_key, members) in grouped {
+        let declared: BTreeSet<u32> = members
+            .iter()
+            .filter_map(|member| member["declaredTotal"].as_u64().map(|value| value as u32))
+            .collect();
+        let declared_counts: Vec<u32> = declared.iter().copied().collect();
+        let actual_count = members.len();
+        let mut case_issues = Vec::new();
+        if declared.len() > 1 {
+            case_issues.push("conflicting_declared_question_counts");
+        }
+        if declared.iter().any(|count| *count as usize != actual_count) {
+            case_issues.push("declared_question_count_mismatch");
+        }
+        if !case_issues.is_empty() {
+            issues.push(json!({
+                "caseKey": case_key,
+                "actualMemberCount": actual_count,
+                "declaredQuestionCounts": declared_counts,
+                "issueCodes": case_issues
+            }));
+        }
+        cases.push(json!({
+            "caseKey": case_key,
+            "actualMemberCount": actual_count,
+            "declaredQuestionCounts": declared_counts,
+            "members": members
+        }));
+    }
+
+    json!({
+        "scope": "selected_question_winners",
+        "casesChecked": cases.len(),
+        "blockingIssueCount": issues.len(),
+        "blockingIssues": issues,
+        "cases": cases
+    })
+}
+
+/// Match the source's explicit clinical-case key precedence. Blank values are
+/// absent, so a later flattened standalone row does not inherit an earlier key.
+fn raw_case_key(row: &Value) -> Option<String> {
+    ["masterId", "masterID", "clinicalCaseSourceKey", "clinical_case_source_key", "Cas", "cas"]
+        .iter()
+        .find_map(|key| {
+            let value = row.get(*key)?;
+            let text = match value {
+                Value::String(value) => value.replace('\\0', "").trim().to_owned(),
+                Value::Number(value) => value.to_string(),
+                _ => return None,
+            };
+            (!text.is_empty()).then_some(text)
+        })
+}
+
+/// Parse the one-based source position and declared group size from labels
+/// such as "1/4", "Question 2 / 4", or "Q 3 / 5".
+fn parse_case_position(label: Option<&str>) -> (Option<u32>, Option<u32>) {
+    let Some(label) = label else {
+        return (None, None);
+    };
+    let bytes = label.as_bytes();
+    for slash in 0..bytes.len() {
+        if bytes[slash] != b'/' {
+            continue;
+        }
+        let mut position_start = slash;
+        while position_start > 0 && bytes[position_start - 1].is_ascii_whitespace() {
+            position_start -= 1;
+        }
+        let mut position_end = position_start;
+        while position_start > 0 && bytes[position_start - 1].is_ascii_digit() {
+            position_start -= 1;
+        }
+        let position = (position_start < position_end)
+            .then(|| label[position_start..position_end].parse::<u32>().ok())
+            .flatten();
+        let mut total_start = slash + 1;
+        while total_start < bytes.len() && bytes[total_start].is_ascii_whitespace() {
+            total_start += 1;
+        }
+        let mut total_end = total_start;
+        while total_end < bytes.len() && bytes[total_end].is_ascii_digit() {
+            total_end += 1;
+        }
+        let total = (total_start < total_end)
+            .then(|| label[total_start..total_end].parse::<u32>().ok())
+            .flatten()
+            .filter(|value| *value > 0);
+        return (position, total);
+    }
+    (None, None)
+}
+
+#[cfg(test)]
+mod clinical_case_audit_tests {
+    use super::build_clinical_case_audit;
+    use crate::domain::question::models::{
+        DuplicatePolicy, ImportedQuestion, InputFileSummary, QuestionImportBatch,
+    };
+    use crate::domain::question::occurrence::{QuestionOccurrence, ALGIERS_SOURCE_IDENTITY_AUTHORITY};
+    use crate::domain::question::identity::question_uuid;
+    use serde_json::json;
+
+    fn occurrence(path: &str, row: usize, id: &str, payload: serde_json::Value) -> QuestionOccurrence {
+        QuestionOccurrence {
+            source_path: path.to_owned(),
+            input_index: if path == "first.json" { 0 } else { 1 },
+            row_index: row,
+            external_id: id.to_owned(),
+            question_identity: question_uuid(ALGIERS_SOURCE_IDENTITY_AUTHORITY, id).unwrap(),
+            payload,
+        }
+    }
+
+    fn batch_with_winners(winners: &[(&str, &str, usize)]) -> QuestionImportBatch {
+        QuestionImportBatch {
+            questions: winners.iter().map(|(id, path, row)| ImportedQuestion {
+                source_id: (*id).to_owned(),
+                source_path: (*path).to_owned(),
+                row_index: *row,
+                payload: json!({"id": id}),
+            }).collect(),
+            inputs: vec![
+                InputFileSummary { source_path: "first.json".into(), row_count: 4, sha256: String::new() },
+                InputFileSummary { source_path: "second.json".into(), row_count: 1, sha256: String::new() },
+            ],
+            duplicate_count: 0,
+            overridden_count: 1,
+        }
+    }
+
+    #[test]
+    fn flattened_later_winner_blocks_incomplete_four_question_case() {
+        let occurrences = vec![
+            occurrence("first.json", 0, "216258", json!({"id":"216258","masterId":"216258","Cas":"216258","casClinik":"1/4","casContent":"vignette"})),
+            occurrence("first.json", 1, "216259", json!({"id":"216259","masterId":"216258","Cas":"216258","casClinik":"2/4","casContent":"vignette"})),
+            occurrence("first.json", 2, "216260", json!({"id":"216260","masterId":"216258","Cas":"216258","casClinik":"3/4","casContent":"vignette"})),
+            occurrence("first.json", 3, "216261", json!({"id":"216261","masterId":"216258","Cas":"216258","casClinik":"4/4","casContent":"vignette"})),
+            occurrence("second.json", 0, "216258", json!({"id":"216258","text":"vignette RJ","Cas":"","masterId":"","casClinik":""})),
+        ];
+        let batch = batch_with_winners(&[
+            ("216258", "second.json", 0),
+            ("216259", "first.json", 1),
+            ("216260", "first.json", 2),
+            ("216261", "first.json", 3),
+        ]);
+
+        let audit = build_clinical_case_audit(&occurrences, &batch);
+        assert_eq!(audit["blockingIssueCount"], 1);
+        assert_eq!(audit["blockingIssues"][0]["actualMemberCount"], 3);
+        assert_eq!(audit["blockingIssues"][0]["declaredQuestionCounts"][0], 4);
+        assert_eq!(audit["cases"][0]["members"].as_array().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn complete_case_with_four_winning_members_is_not_blocked() {
+        let occurrences = vec![
+            occurrence("first.json", 0, "q1", json!({"id":"q1","masterId":"case-1","casClinik":"1/2"})),
+            occurrence("first.json", 1, "q2", json!({"id":"q2","masterId":"case-1","casClinik":"2/2"})),
+        ];
+        let batch = batch_with_winners(&[("q1","first.json",0),("q2","first.json",1)]);
+        let audit = build_clinical_case_audit(&occurrences, &batch);
+        assert_eq!(audit["blockingIssueCount"], 0);
+    }
 }
 
 /// Match importer equality semantics: compare the complete JSON value while
