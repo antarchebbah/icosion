@@ -53,8 +53,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let quarantined = prepared.resolution.placements.len() - resolved;
 
     let output = json!({
-        "status": if quarantined == 0 { "ready" } else { "review_required" },
-        "authority": "algiers-medical-curriculum",
+        "status": if quarantined == 0 {
+            "taxonomy_ready_not_import_approved"
+        } else {
+            "review_required"
+        },
+        "approvalScope": "taxonomy-only; this report does not establish Python content-quality, provenance, exam-occurrence, clinical-case cascade, or revision parity",
+        "taxonomyAuthority": "algiers-medical-curriculum",
+        "sourceIdentityAuthority": "icosion-legacy-algiers",
+        "identityEpoch": 2,
+        "questionRevisionAlgorithm": "question-revision-v3",
         "inputHash": prepared.input_hash,
         "duplicatePolicy": match policy {
             DuplicatePolicy::RejectConflictingRevisions => "reject-conflicting-revisions",
