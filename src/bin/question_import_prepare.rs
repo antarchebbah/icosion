@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashSet},
     env, fs,
     process::ExitCode,
 };
@@ -122,17 +122,14 @@ fn build_revision_audit(
     occurrences: &[QuestionOccurrence],
     batch: &QuestionImportBatch,
 ) -> Value {
-    let winners: HashMap<(&str, &str, usize), bool> = batch
+    let winners: HashSet<(&str, &str, usize)> = batch
         .questions
         .iter()
         .map(|question| {
             (
-                (
-                    question.source_id.as_str(),
-                    question.source_path.as_str(),
-                    question.row_index,
-                ),
-                true,
+                question.source_id.as_str(),
+                question.source_path.as_str(),
+                question.row_index,
             )
         })
         .collect();
@@ -189,7 +186,7 @@ fn build_revision_audit(
                 "payloadSha256": payload_sha256,
                 "transition": transition,
                 "changedFieldsFromPrevious": changed_fields,
-                "winner": winners.contains_key(&(
+                "winner": winners.contains(&(
                     external_id,
                     occurrence.source_path.as_str(),
                     occurrence.row_index
@@ -242,9 +239,47 @@ fn changed_top_level_fields(previous: &Value, current: &Value) -> Vec<String> {
 
 fn print_usage() {
     eprintln!(
-        "Usage: cargo run --bin question_import_prepare -- [--later-input-wins] <source.json> [<source.json> ...]\n\\
-         Prepares an Algiers import and reports taxonomy rows requiring review.\n\\
-         Includes a payload-free revision history for repeated question IDs.\n\\
-         This command is read-only; it does not write to the application database."
+        "Usage: cargo run --bin question_import_prepare -- [--later-input-wins] <source.json> [<source.json> ...]\nPrepares an Algiers import and reports taxonomy rows requiring review.\nIncludes a payload-free revision history for repeated question IDs.\nThis command is read-only; it does not write to the application database."
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::changed_top_level_fields;
+    use serde_json::json;
+
+    #[test]
+    fn revision_diff_ignores_only_learner_selection_state() {
+        let previous = json!({
+            "id": "q1",
+            "text": "Question",
+            "selectedSuggestionId": null
+        });
+        let current = json!({
+            "id": "q1",
+            "text": "Question",
+            "selectedSuggestionId": ["local-choice"]
+        });
+
+        assert!(changed_top_level_fields(&previous, &current).is_empty());
+    }
+
+    #[test]
+    fn revision_diff_reports_added_removed_and_changed_top_level_fields() {
+        let previous = json!({
+            "id": "q1",
+            "text": "Old",
+            "obsolete": true
+        });
+        let current = json!({
+            "id": "q1",
+            "text": "Corrected",
+            "explanation": "Added"
+        });
+
+        assert_eq!(
+            changed_top_level_fields(&previous, &current),
+            vec!["explanation", "obsolete", "text"]
+        );
+    }
 }
