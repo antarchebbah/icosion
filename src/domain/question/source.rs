@@ -263,8 +263,8 @@ mod tests {
 
     #[test]
     fn audits_reviewed_algiers_source_files_in_build_order_when_available() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("question_snapshot/data/algiers");
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("question_snapshot/data/algiers");
         let first_path = root.join("algiers_quizzes1.json");
         let second_path = root.join("algiers_quizzes2.json");
 
