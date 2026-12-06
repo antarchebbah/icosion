@@ -423,5 +423,4 @@ mod tests {
             Some("Critère\0source")
         );
     }
-
 }
