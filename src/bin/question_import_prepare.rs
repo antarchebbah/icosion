@@ -118,10 +118,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// Produce a payload-free revision history for every identity with repeated
 /// occurrences. Payload hashes and changed top-level fields make the report
 /// auditable without copying question text, answers, or explanations into it.
-fn build_revision_audit(
-    occurrences: &[QuestionOccurrence],
-    batch: &QuestionImportBatch,
-) -> Value {
+fn build_revision_audit(occurrences: &[QuestionOccurrence], batch: &QuestionImportBatch) -> Value {
     let winners: HashSet<(&str, &str, usize)> = batch
         .questions
         .iter()
@@ -156,10 +153,7 @@ fn build_revision_audit(
             let changed_fields = if index == 0 {
                 Vec::new()
             } else {
-                changed_top_level_fields(
-                    &history[index - 1].payload,
-                    &occurrence.payload,
-                )
+                changed_top_level_fields(&history[index - 1].payload, &occurrence.payload)
             };
 
             let transition = if index == 0 {
