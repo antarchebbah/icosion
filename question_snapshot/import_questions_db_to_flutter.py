@@ -33,14 +33,13 @@ import unicodedata
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from content_identity import (
     CLINICAL_CASE_REVISION_ALGORITHM,
     QUESTION_REVISION_ALGORITHM,
-    IDENTITY_EPOCH,
     ContentIdentityRegistry,
     canonical_component,
     category_uuid,
