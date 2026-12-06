@@ -61,6 +61,8 @@ from question_helpers import (
     contains_html_markup,
     normalize_response_type,
 )
+
+
 _IDENTITY_REGISTRY = ContentIdentityRegistry()
 
 
