@@ -26,10 +26,13 @@ pub struct AnswerContract {
 }
 
 pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
+    // Match the legacy importer fallback: an empty or unsupported primary
+    // field must not mask a usable legacy `Type` value.
     let mut response_type = row
         .get("type")
-        .or_else(|| row.get("Type"))
         .and_then(value_text)
+        .filter(|value| !value.is_empty())
+        .or_else(|| row.get("Type").and_then(value_text))
         .and_then(|value| ResponseType::from_source(&value));
 
     let options = extract_options(row);
@@ -312,6 +315,21 @@ fn quarantine_reason(
 mod tests {
     use super::normalize_answer_contract;
     use serde_json::json;
+
+    #[test]
+    fn falls_back_to_legacy_type_when_primary_type_is_empty() {
+        let contract = normalize_answer_contract(&json!({
+            "type": "",
+            "Type": "QCM",
+            "text": "Question",
+            "suggestions": [
+                {"id":"A","text":"Option A","isCorrect":true},
+                {"id":"B","text":"Option B","isCorrect":false}
+            ]
+        }));
+        assert_eq!(contract.response_type.unwrap().as_code(), "mcq");
+        assert_eq!(contract.quarantine_reason, None);
+    }
 
     #[test]
     fn extracts_qcs_options_and_correctness_from_source_suggestions() {
