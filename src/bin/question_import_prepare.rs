@@ -358,11 +358,10 @@ fn parse_case_position(label: Option<&str>) -> (Option<u32>, Option<u32>) {
 #[cfg(test)]
 mod clinical_case_audit_tests {
     use super::build_clinical_case_audit;
-    use crate::domain::question::models::{
-        DuplicatePolicy, ImportedQuestion, InputFileSummary, QuestionImportBatch,
+    use icosion::domain::question::{
+        models::{ImportedQuestion, InputFileSummary, QuestionImportBatch},
+        occurrence::QuestionOccurrence,
     };
-    use crate::domain::question::occurrence::{QuestionOccurrence, ALGIERS_SOURCE_IDENTITY_AUTHORITY};
-    use crate::domain::question::identity::question_uuid;
     use serde_json::json;
 
     fn occurrence(path: &str, row: usize, id: &str, payload: serde_json::Value) -> QuestionOccurrence {
@@ -371,7 +370,7 @@ mod clinical_case_audit_tests {
             input_index: if path == "first.json" { 0 } else { 1 },
             row_index: row,
             external_id: id.to_owned(),
-            question_identity: question_uuid(ALGIERS_SOURCE_IDENTITY_AUTHORITY, id).unwrap(),
+            question_identity: format!("identity-{id}"),
             payload,
         }
     }
