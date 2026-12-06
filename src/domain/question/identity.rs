@@ -83,15 +83,15 @@ impl std::error::Error for IdentityError {}
 pub fn question_source_id(row: &Value) -> Result<String, IdentityError> {
     let object = row.as_object().ok_or(IdentityError::InvalidType)?;
     for key in ["id", "sourceId", "source_id"] {
-        if let Some(value) = object.get(key) {
-            if value.is_null() {
-                continue;
-            }
-            return canonical_component(value).map_err(|_| match value {
-                Value::String(text) if text.trim().is_empty() => IdentityError::Blank,
-                _ => IdentityError::InvalidType,
-            });
+        let Some(value) = object.get(key) else {
+            continue;
+        };
+        if value.is_null()
+            || matches!(value, Value::String(text) if text.trim().is_empty())
+        {
+            continue;
         }
+        return canonical_component(value).map_err(|_| IdentityError::InvalidType);
     }
     Err(IdentityError::Missing)
 }
