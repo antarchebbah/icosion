@@ -24,6 +24,18 @@
 6. `question_revision::question_revision_hash` and `revision::revision_hash` provide reusable primitives, but the import pipeline does not currently assemble and compare Python's canonical question revision candidates.
 7. `question_import_prepare` previously reported taxonomy readiness only. A taxonomy-only report is not a content-quality or Python-parity approval.
 
+## Observed clinical-case regression fixture: question 216258
+
+The verified Algiers source rows expose a concrete winner-selection/case-membership conflict:
+
+- In `algiers_quizzes1.json`, rows 3430–3433 contain questions `216258`–`216261`. All four declare `masterId = Cas = 216258`, `isCaseGroupQuestion = true`, and `casClinik = 1/4` through `4/4`; all carry the shared `casContent` vignette.
+- In `algiers_quizzes2.json`, row 50820 repeats question `216258` as a flattened standalone question. It has no `masterId`, `Cas`, `casClinik`, `isCaseGroupQuestion`, or `casContent`; its `text` contains the vignette and it has a different option representation.
+- Under the documented `later-input-wins` policy, the later standalone row is the canonical question candidate for `216258`. The other three canonical questions still reference case key `216258` and retain declared positions `2/4`, `3/4`, and `4/4`.
+
+The resulting case has a declared child count of four but only three canonical child questions. The legacy Python database integrity checks explicitly reject clinical cases whose `declared_questions_count` differs from their actual child count. Rust must detect this as a clinical-case membership/cascade blocker during read-only preflight, before persistence; it must not silently promote the earlier `216258` occurrence, infer that the flattened standalone row belongs to the case merely because its text resembles the vignette, or discard the three remaining source memberships.
+
+**Required fixture expectation:** with these two source documents in this order and `later-input-wins`, both implementations must retain all five source occurrences for audit, select the second-file standalone occurrence as the question winner for `216258`, preserve the three other question identities, report the four-member case as incomplete (declared 4 / actual 3), and mark the import blocked. The fixture must also prove that changing input order changes the winner only according to the explicit order policy, not timestamps.
+
 ## Required implementation sequence
 
 1. **Occurrence ledger:** parse every source occurrence and retain source path, input index, row index, external ID, canonical question UUID, and untouched payload. Do not deduplicate at parse time.
