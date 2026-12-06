@@ -1,7 +1,8 @@
 use std::{env, fs, process::ExitCode};
 
 use icosion::domain::{
-    question::models::DuplicatePolicy, question_import_pipeline::prepare_algiers_question_import,
+    question::{models::DuplicatePolicy, occurrence::{build_occurrence_ledger, ALGIERS_SOURCE_IDENTITY_AUTHORITY}},
+    question_import_pipeline::prepare_algiers_question_import,
 };
 use serde_json::json;
 
@@ -43,6 +44,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .map(|path| Ok((path.clone(), fs::read_to_string(path)?)))
         .collect::<Result<Vec<_>, std::io::Error>>()?;
 
+    let ledger = build_occurrence_ledger(&documents, ALGIERS_SOURCE_IDENTITY_AUTHORITY)?;
     let prepared = prepare_algiers_question_import(&documents, policy)?;
     let resolved = prepared
         .resolution
@@ -73,7 +75,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "rowCount": input.row_count,
             "sha256": input.sha256
         })).collect::<Vec<_>>(),
-        "totalSourceRows": prepared.batch.inputs.iter().map(|input| input.row_count).sum::<usize>(),
+        "totalSourceRows": ledger.occurrences.len(),
+        "occurrenceLedger": {
+            "preservedOccurrences": ledger.occurrences.len(),
+            "uniqueQuestionIdentities": ledger.unique_question_identities,
+            "repeatedOccurrences": ledger.repeated_occurrences,
+            "sourceIdentityAuthority": ALGIERS_SOURCE_IDENTITY_AUTHORITY
+        },
         "uniqueQuestions": prepared.batch.questions.len(),
         "duplicatesIgnored": prepared.batch.duplicate_count,
         "revisionsOverridden": prepared.batch.overridden_count,
