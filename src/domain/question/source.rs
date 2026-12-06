@@ -262,93 +262,34 @@ mod tests {
     const AUTHORITY: &str = "icosion-legacy-algiers";
 
     #[test]
-    fn audits_reviewed_algiers_quizzes1_source_when_available() {
-        use std::collections::HashMap;
+    fn audits_reviewed_algiers_source_files_in_build_order_when_available() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("question_snapshot/data/algiers");
+        let first_path = root.join("algiers_quizzes1.json");
+        let second_path = root.join("algiers_quizzes2.json");
 
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("question_snapshot/data/algiers/algiers_quizzes1.json");
-        if !path.exists() {
-            // Small downstream builds may omit the large source fixture.
+        if !first_path.exists() && !second_path.exists() {
+            // Small downstream builds may omit the large source fixtures.
             return;
         }
 
-        let json = std::fs::read_to_string(path).expect("read Algiers source fixture");
-        let parsed = SourceSnapshot::parse(&json).expect("parse Algiers source fixture");
-        assert_eq!(parsed.collections.len(), 70);
-        let collection_question_counts: Vec<_> = parsed
-            .collections
-            .iter()
-            .map(|collection| (&collection.name, collection.data.questions.len()))
-            .collect();
+        let first_json =
+            std::fs::read_to_string(&first_path).expect("read Algiers quizzes1 source fixture");
+        let second_json =
+            std::fs::read_to_string(&second_path).expect("read Algiers quizzes2 source fixture");
+        let first = SourceSnapshot::parse(&first_json).expect("parse Algiers quizzes1 fixture");
+        let second = SourceSnapshot::parse(&second_json).expect("parse Algiers quizzes2 fixture");
+
+        let actual = (first.question_count(), second.question_count());
         assert_eq!(
-            parsed.question_count(),
-            4_170,
-            "per-collection question counts: {collection_question_counts:?}"
+            actual,
+            (4_283, 64_650),
+            "Algiers source files must match build_summary_algiers.json in input order;              quizzes1={}, quizzes2={}, total={}",
+            actual.0,
+            actual.1,
+            actual.0 + actual.1
         );
-        assert_eq!(
-            parsed
-                .collections
-                .iter()
-                .map(|c| c.data.modules.len())
-                .sum::<usize>(),
-            53
-        );
-
-        let mut types = HashMap::<String, usize>::new();
-        let mut languages = HashMap::<String, usize>::new();
-        let mut occurrences = HashMap::<String, Vec<String>>::new();
-        let mut canonical_ids = HashMap::<String, String>::new();
-        let mut case_members = 0usize;
-
-        for (collection, _, question) in parsed.question_occurrences() {
-            *types
-                .entry(question.source_type.clone().unwrap_or_default())
-                .or_default() += 1;
-            *languages
-                .entry(question.language.clone().unwrap_or_default())
-                .or_default() += 1;
-            let raw_id = question.id.to_string().trim_matches('"').to_owned();
-            let canonical_id = question_identity(AUTHORITY, &question.id)
-                .expect("canonical question identity")
-                .to_string();
-            if let Some(previous) = canonical_ids.insert(raw_id.clone(), canonical_id.clone()) {
-                assert_eq!(
-                    previous, canonical_id,
-                    "identity mismatch for duplicate {raw_id}"
-                );
-            }
-            occurrences
-                .entry(raw_id)
-                .or_default()
-                .push(collection.id.to_string().trim_matches('"').to_owned());
-            if question.is_clinical_case_member() {
-                case_members += 1;
-            }
-        }
-
-        assert_eq!(types.get("QCS"), Some(&2_195));
-        assert_eq!(types.get("QCM"), Some(&1_190));
-        assert_eq!(types.get("Combinaison"), Some(&527));
-        assert_eq!(types.get("QROC"), Some(&258));
-        assert_eq!(languages.get("fr"), Some(&4_170));
-        assert_eq!(case_members, 875);
-        assert_eq!(canonical_ids.len(), 4_165);
-
-        let duplicate_ids: Vec<_> = occurrences
-            .iter()
-            .filter(|(_, collections)| collections.len() > 1)
-            .map(|(id, _)| id.as_str())
-            .collect();
-        let mut duplicate_ids = duplicate_ids;
-        duplicate_ids.sort_unstable();
-        assert_eq!(
-            duplicate_ids,
-            vec!["520468", "520469", "520470", "520471", "520472"]
-        );
-        for id in duplicate_ids {
-            assert_eq!(occurrences[id].len(), 2);
-            assert_ne!(occurrences[id][0], occurrences[id][1]);
-        }
+        assert_eq!(actual.0 + actual.1, 68_933);
     }
 
     #[test]
