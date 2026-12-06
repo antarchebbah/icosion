@@ -1,7 +1,10 @@
 use std::{env, fs, process::ExitCode};
 
 use icosion::domain::{
-    question::{models::DuplicatePolicy, occurrence::{build_occurrence_ledger, ALGIERS_SOURCE_IDENTITY_AUTHORITY}},
+    question::{
+        models::DuplicatePolicy,
+        occurrence::{ALGIERS_SOURCE_IDENTITY_AUTHORITY, build_occurrence_ledger},
+    },
     question_import_pipeline::prepare_algiers_question_import,
 };
 use serde_json::json;
