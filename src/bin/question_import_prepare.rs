@@ -308,7 +308,7 @@ fn raw_case_key(row: &Value) -> Option<String> {
         .find_map(|key| {
             let value = row.get(*key)?;
             let text = match value {
-                Value::String(value) => value.replace('\\0', "").trim().to_owned(),
+                Value::String(value) => value.replace('\0', "").trim().to_owned(),
                 Value::Number(value) => value.to_string(),
                 _ => return None,
             };
