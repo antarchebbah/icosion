@@ -5550,16 +5550,9 @@ def _parse_exam_occurrence(value: str) -> ExamOccurrence | None:
     elif match := re.search(r"\buet(?:\s*([1-9]))?\b", normalized):
         family = "uet"
         exam_number = int(match.group(1)) if match.group(1) else None
-<<<<<<< HEAD
-    elif (match := re.search(r"\bemd\s*([1-3])\b", normalized)) or (match := re.search(r"\b([1-3])\s*emd\b", normalized)):
-=======
-    elif match := re.search(r"\bemd\s*([1-3])\b", normalized):
+    elif match := re.search(r"\bemd\s*([1-3])\b|\b([1-3])\s*emd\b", normalized):
         family = "emd"
-        exam_number = int(match.group(1))
-    elif match := re.search(r"\b([1-3])\s*emd\b", normalized):
->>>>>>> origin/main
-        family = "emd"
-        exam_number = int(match.group(1))
+        exam_number = int(match.group(1) or match.group(2))
     elif match := re.search(r"\bp(?:\s*([1-8]))?\b", normalized):
         family = "p"
         exam_number = int(match.group(1)) if match.group(1) else None
