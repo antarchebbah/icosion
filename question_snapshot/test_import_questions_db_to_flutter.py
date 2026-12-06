@@ -1,23 +1,4 @@
-<<<<<<< HEAD
-=======
 import sqlite3
->>>>>>> origin/main
-import hashlib
-import json
-import os
-import re
-<<<<<<< HEAD
-import sqlite3
-=======
->>>>>>> origin/main
-import subprocess
-import sys
-import tempfile
-import unittest
-from pathlib import Path
-from unittest import mock
-
-<<<<<<< HEAD
 from content_identity import (
     ContentIdentityRegistry,
     category_uuid,
@@ -28,29 +9,16 @@ from content_identity import (
 from import_questions_db_to_flutter import (
     APP_SCHEMA_VERSION,
     COMPILER_VERSION,
-=======
-from import_questions_db_to_flutter import (
-    APP_SCHEMA_VERSION,
-    COMPILER_VERSION,
-    CurriculumTaxonomy,
-    CurriculumModule,
->>>>>>> origin/main
     EXAM_OCCURRENCE_PARSER_VERSION,
     EXPLANATION_PROFILE_FULL,
     EXPLANATION_PROFILE_WITHOUT_ALL,
     EXPLANATION_PROFILE_WITHOUT_OPTION,
     EXPLANATION_PROFILE_WITHOUT_QUESTION,
-<<<<<<< HEAD
     MANIFEST_VERSION,
     SCHEMA_FINGERPRINT_ALGORITHM,
     CurriculumModule,
     CurriculumTaxonomy,
     ExamOccurrence,
-=======
-    ExamOccurrence,
-    MANIFEST_VERSION,
-    SCHEMA_FINGERPRINT_ALGORITHM,
->>>>>>> origin/main
     _aggregate_input_hash,
     _analyze_source_quality,
     _audit_database,
@@ -60,33 +28,19 @@ from import_questions_db_to_flutter import (
     _create_schema,
     _deterministic_content_timestamp,
     _exam_source_for_occurrence,
-<<<<<<< HEAD
     _import_rows,
     _infer_exam_source,
     _load_curriculum_taxonomy,
     _load_input_files,
-=======
-    _infer_exam_source,
-    _import_rows,
-    _load_input_files,
-    _load_curriculum_taxonomy,
->>>>>>> origin/main
     _normalize_tag,
     _occurrence_fingerprint,
     _parse_exam_occurrence,
     _resolve_curriculum_placement,
     _schema_fingerprint,
-<<<<<<< HEAD
     _seed_exam_dimensions,
     _seed_exam_sources,
     _sha256_file,
     _source_code_from_text,
-=======
-    _sha256_file,
-    _source_code_from_text,
-    _seed_exam_dimensions,
-    _seed_exam_sources,
->>>>>>> origin/main
     _stabilize_subcategory_order,
     validate_rows,
 )
@@ -96,17 +50,45 @@ from question_helpers import (
     contains_html_markup,
     normalize_response_type,
 )
-<<<<<<< HEAD
-=======
-from content_identity import (
-    ContentIdentityRegistry,
-    category_uuid,
-    clinical_case_uuid,
-    question_uuid,
-    subcategory_uuid,
-)
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
 
->>>>>>> origin/main
+    EXAM_OCCURRENCE_PARSER_VERSION,
+    EXPLANATION_PROFILE_FULL,
+    EXPLANATION_PROFILE_WITHOUT_ALL,
+    EXPLANATION_PROFILE_WITHOUT_OPTION,
+    EXPLANATION_PROFILE_WITHOUT_QUESTION,
+    _aggregate_input_hash,
+    _analyze_source_quality,
+    _audit_database,
+    _auto_curriculum_taxonomy,
+    _build_quarantine_plan,
+    _configure_sqlite,
+    _create_schema,
+    _deterministic_content_timestamp,
+    _exam_source_for_occurrence,
+    _normalize_tag,
+    _occurrence_fingerprint,
+    _parse_exam_occurrence,
+    _resolve_curriculum_placement,
+    _schema_fingerprint,
+    _stabilize_subcategory_order,
+    validate_rows,
+)
+from question_helpers import (
+    clean_to_markdown,
+    clean_to_pure_text,
+    contains_html_markup,
+    normalize_response_type,
+)
 
 _IDENTITY_REGISTRY = ContentIdentityRegistry()
 
