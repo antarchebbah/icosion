@@ -2,6 +2,7 @@ pub mod identity;
 pub mod importer;
 pub mod models;
 pub mod normalize;
+pub mod occurrence;
 pub mod schema;
 pub mod source;
 pub mod sqlite_schema;
