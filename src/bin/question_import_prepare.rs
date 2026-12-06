@@ -29,11 +29,14 @@ fn main() -> ExitCode {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args = env::args().skip(1);
     let mut policy = DuplicatePolicy::RejectConflictingRevisions;
+    let mut quarantine_incomplete_cases = false;
     let mut paths = Vec::new();
 
     for arg in args {
         if arg == "--later-input-wins" {
             policy = DuplicatePolicy::LaterInputWins;
+        } else if arg == "--incomplete-cases" {
+            quarantine_incomplete_cases = true;
         } else if arg == "--help" || arg == "-h" {
             print_usage();
             return Ok(());
@@ -70,9 +73,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .as_u64()
         .unwrap_or_default()
         > 0;
+    let quarantine_plan = quarantine_incomplete_cases.then(|| {
+        build_clinical_case_quarantine_plan(
+            &clinical_case_audit,
+            &prepared.batch,
+            &prepared.resolution,
+        )
+    });
 
     let output = json!({
-        "status": if clinical_case_blocked {
+        "status": if clinical_case_blocked && quarantine_incomplete_cases {
+            "partial_import_plan_ready_not_import_approved"
+        } else if clinical_case_blocked {
             "blocked_clinical_case_membership"
         } else if quarantined == 0 {
             "taxonomy_ready_not_import_approved"
@@ -108,6 +120,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         "taxonomyQuarantined": quarantined,
         "revisionAudit": revision_audit,
         "clinicalCaseAudit": clinical_case_audit,
+        "clinicalCaseQuarantinePlan": quarantine_plan,
         "diagnostics": prepared.resolution.diagnostics.iter().map(|item| json!({
             "sourcePath": item.source_path,
             "rowIndex": item.row_index,
@@ -243,7 +256,17 @@ fn build_clinical_case_audit(
         )) {
             continue;
         }
-        let Some(case_key) = raw_case_key(&occurrence.payload) else {
+        let case_key = if has_malformed_case_key(&occurrence.payload) {
+            let identity = format!(
+                "{}:{}:{}",
+                occurrence.source_path, occurrence.row_index, occurrence.external_id
+            );
+            let digest = Sha256::digest(identity.as_bytes());
+            let suffix = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+            format!("invalid-source-case-key:{suffix}")
+        } else if let Some(case_key) = raw_case_key(&occurrence.payload) {
+            case_key
+        } else {
             continue;
         };
         let (position, declared_total) = parse_case_position(
@@ -269,6 +292,9 @@ fn build_clinical_case_audit(
         let declared_counts: Vec<u32> = declared.iter().copied().collect();
         let actual_count = members.len();
         let mut case_issues = Vec::new();
+        if case_key.starts_with("invalid-source-case-key:") {
+            case_issues.push("invalid_case_key_format");
+        }
         if declared.len() > 1 {
             case_issues.push("conflicting_declared_question_counts");
         }
@@ -303,6 +329,22 @@ fn build_clinical_case_audit(
 /// Match the source's explicit clinical-case key precedence. Blank values are
 /// absent, so a later flattened standalone row does not inherit an earlier key.
 fn raw_case_key(row: &Value) -> Option<String> {
+    explicit_case_key_value(row).and_then(|text| {
+        if text.contains('<') || text.contains('>') || text.len() > 256 {
+            None
+        } else {
+            Some(text)
+        }
+    })
+}
+
+/// A case key must be a compact identifier, not an embedded vignette or HTML.
+fn has_malformed_case_key(row: &Value) -> bool {
+    explicit_case_key_value(row)
+        .is_some_and(|text| text.contains('<') || text.contains('>') || text.len() > 256)
+}
+
+fn explicit_case_key_value(row: &Value) -> Option<String> {
     ["masterId", "masterID", "clinicalCaseSourceKey", "clinical_case_source_key", "Cas", "cas"]
         .iter()
         .find_map(|key| {
@@ -314,6 +356,85 @@ fn raw_case_key(row: &Value) -> Option<String> {
             };
             (!text.is_empty()).then_some(text)
         })
+}
+
+/// Build a non-persistent partial-import plan. Every selected winner belonging
+/// to a blocking case is quarantined as a unit; taxonomy failures remain separate.
+fn build_clinical_case_quarantine_plan(
+    audit: &Value,
+    batch: &QuestionImportBatch,
+    resolution: &icosion::domain::taxonomy_resolution::TaxonomyResolutionBatch,
+) -> Value {
+    let blocked_keys: BTreeSet<String> = audit["blockingIssues"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|issue| issue["caseKey"].as_str().map(str::to_owned))
+        .collect();
+
+    let mut quarantined: BTreeMap<String, Value> = BTreeMap::new();
+    for case in audit["cases"].as_array().into_iter().flatten() {
+        let Some(case_key) = case["caseKey"].as_str() else {
+            continue;
+        };
+        if !blocked_keys.contains(case_key) {
+            continue;
+        }
+        let issue_codes = audit["blockingIssues"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|issue| issue["caseKey"].as_str() == Some(case_key))
+            .and_then(|issue| issue["issueCodes"].as_array())
+            .cloned()
+            .unwrap_or_default();
+        for member in case["members"].as_array().into_iter().flatten() {
+            let Some(question_id) = member["questionId"].as_str() else {
+                continue;
+            };
+            quarantined.entry(question_id.to_owned()).or_insert_with(|| json!({
+                "questionId": question_id,
+                "sourcePath": member["sourcePath"],
+                "rowIndex": member["rowIndex"],
+                "caseKey": case_key,
+                "issueCodes": issue_codes
+            }));
+        }
+    }
+
+    let quarantined_ids: BTreeSet<&str> =
+        quarantined.keys().map(String::as_str).collect();
+    let remaining_after_case_quarantine =
+        batch.questions.len().saturating_sub(quarantined.len());
+    let taxonomy_ready_remaining = batch
+        .questions
+        .iter()
+        .enumerate()
+        .filter(|(index, question)| {
+            !quarantined_ids.contains(question.source_id.as_str())
+                && resolution
+                    .placements
+                    .get(*index)
+                    .is_some_and(Option::is_some)
+        })
+        .count();
+    let source_occurrences_preserved = batch
+        .inputs
+        .iter()
+        .map(|input| input.row_count)
+        .sum::<usize>();
+
+    json!({
+        "mode": "quarantine_entire_incomplete_case",
+        "persistentWritesPerformed": false,
+        "sourceOccurrencesPreserved": source_occurrences_preserved,
+        "selectedQuestionWinners": batch.questions.len(),
+        "quarantinedClinicalCases": blocked_keys.len(),
+        "quarantinedQuestions": quarantined.len(),
+        "remainingAfterClinicalCaseQuarantine": remaining_after_case_quarantine,
+        "taxonomyReadyRemainingQuestions": taxonomy_ready_remaining,
+        "quarantinedQuestionDetails": quarantined.into_values().collect::<Vec<_>>()
+    })
 }
 
 /// Parse the one-based source position and declared group size from labels
@@ -357,11 +478,15 @@ fn parse_case_position(label: Option<&str>) -> (Option<u32>, Option<u32>) {
 
 #[cfg(test)]
 mod clinical_case_audit_tests {
-    use super::build_clinical_case_audit;
+    use super::{
+        build_clinical_case_audit, build_clinical_case_quarantine_plan, has_malformed_case_key,
+        raw_case_key,
+    };
     use icosion::domain::question::{
         models::{ImportedQuestion, InputFileSummary, QuestionImportBatch},
         occurrence::QuestionOccurrence,
     };
+    use icosion::domain::taxonomy_resolution::TaxonomyResolutionBatch;
     use serde_json::json;
 
     fn occurrence(path: &str, row: usize, id: &str, payload: serde_json::Value) -> QuestionOccurrence {
@@ -413,6 +538,26 @@ mod clinical_case_audit_tests {
         assert_eq!(audit["blockingIssues"][0]["actualMemberCount"], 3);
         assert_eq!(audit["blockingIssues"][0]["declaredQuestionCounts"][0], 4);
         assert_eq!(audit["cases"][0]["members"].as_array().unwrap().len(), 3);
+
+        let resolution = TaxonomyResolutionBatch {
+            placements: vec![None; batch.questions.len()],
+            diagnostics: vec![],
+        };
+        let plan = build_clinical_case_quarantine_plan(&audit, &batch, &resolution);
+        assert_eq!(plan["persistentWritesPerformed"], false);
+        assert_eq!(plan["quarantinedClinicalCases"], 1);
+        assert_eq!(plan["quarantinedQuestions"], 3);
+        assert_eq!(plan["remainingAfterClinicalCaseQuarantine"], 1);
+    }
+
+    #[test]
+    fn malformed_html_case_key_is_not_used_as_an_identifier() {
+        let row = json!({
+            "masterId": "",
+            "Cas": "<p><strong>Clinical vignette</strong></p>"
+        });
+        assert!(has_malformed_case_key(&row));
+        assert_eq!(raw_case_key(&row), None);
     }
 
     #[test]
@@ -454,7 +599,7 @@ fn changed_top_level_fields(previous: &Value, current: &Value) -> Vec<String> {
 
 fn print_usage() {
     eprintln!(
-        "Usage: cargo run --bin question_import_prepare -- [--later-input-wins] <source.json> [<source.json> ...]\nPrepares an Algiers import and reports taxonomy rows requiring review.\nIncludes a payload-free revision history for repeated question IDs.\nThis command is read-only; it does not write to the application database."
+        "Usage: cargo run --bin question_import_prepare -- [--later-input-wins] [--incomplete-cases] <source.json> [<source.json> ...]\nPrepares an Algiers import and reports taxonomy and clinical-case review findings.\n--incomplete-cases creates a non-persistent plan that quarantines every member of blocked cases.\nIncludes a payload-free revision history for repeated question IDs.\nThis command is read-only; it does not write to the application database."
     );
 }
 
