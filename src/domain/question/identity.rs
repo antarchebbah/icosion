@@ -86,9 +86,7 @@ pub fn question_source_id(row: &Value) -> Result<String, IdentityError> {
         let Some(value) = object.get(key) else {
             continue;
         };
-        if value.is_null()
-            || matches!(value, Value::String(text) if text.trim().is_empty())
-        {
+        if value.is_null() || matches!(value, Value::String(text) if text.trim().is_empty()) {
             continue;
         }
         return canonical_component(value).map_err(|_| IdentityError::InvalidType);
@@ -105,7 +103,6 @@ pub fn stable_uuid(namespace: &str, components: &[&str]) -> Result<String, Ident
 pub fn question_uuid(source_authority: &str, external_id: &str) -> Result<String, IdentityError> {
     stable_uuid(QUESTION_NAMESPACE, &[source_authority, external_id])
 }
-
 
 #[cfg(test)]
 mod identity_fallback_tests {
