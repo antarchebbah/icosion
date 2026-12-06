@@ -329,12 +329,8 @@ fn build_clinical_case_audit(
 /// Match the source's explicit clinical-case key precedence. Blank values are
 /// absent, so a later flattened standalone row does not inherit an earlier key.
 fn raw_case_key(row: &Value) -> Option<String> {
-    explicit_case_key_value(row).and_then(|text| {
-        if text.contains('<') || text.contains('>') || text.len() > 256 {
-            None
-        } else {
-            Some(text)
-        }
+    explicit_case_key_value(row).filter(|text| {
+        !(text.contains('<') || text.contains('>') || text.len() > 256)
     })
 }
 
