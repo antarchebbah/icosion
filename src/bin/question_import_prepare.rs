@@ -331,7 +331,7 @@ fn parse_case_position(label: Option<&str>) -> (Option<u32>, Option<u32>) {
         while position_start > 0 && bytes[position_start - 1].is_ascii_whitespace() {
             position_start -= 1;
         }
-        let mut position_end = position_start;
+        let position_end = position_start;
         while position_start > 0 && bytes[position_start - 1].is_ascii_digit() {
             position_start -= 1;
         }
