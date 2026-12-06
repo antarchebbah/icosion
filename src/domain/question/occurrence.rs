@@ -127,6 +127,10 @@ mod tests {
             ledger.occurrences[0].question_identity,
             ledger.occurrences[2].question_identity
         );
+        assert_eq!(
+            ledger.occurrences[0].question_identity,
+            "6f0dffca-3b4c-55c9-a80b-040e48a3e249"
+        );
         assert_eq!(ledger.occurrences[0].payload["text"], "old");
         assert_eq!(ledger.occurrences[2].payload["text"], "new");
     }
