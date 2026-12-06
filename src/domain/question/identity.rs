@@ -105,3 +105,34 @@ pub fn stable_uuid(namespace: &str, components: &[&str]) -> Result<String, Ident
 pub fn question_uuid(source_authority: &str, external_id: &str) -> Result<String, IdentityError> {
     stable_uuid(QUESTION_NAMESPACE, &[source_authority, external_id])
 }
+
+
+#[cfg(test)]
+mod identity_fallback_tests {
+    use super::question_source_id;
+
+    #[test]
+    fn blank_or_null_primary_id_falls_back_to_next_alias() {
+        let row = serde_json::json!({
+            "id": "   ",
+            "sourceId": "  q-source  ",
+            "source_id": "ignored"
+        });
+        assert_eq!(question_source_id(&row).unwrap(), "q-source");
+
+        let row = serde_json::json!({
+            "id": null,
+            "source_id": "q-legacy"
+        });
+        assert_eq!(question_source_id(&row).unwrap(), "q-legacy");
+    }
+
+    #[test]
+    fn invalid_nonblank_primary_id_does_not_fall_through() {
+        let row = serde_json::json!({
+            "id": false,
+            "sourceId": "q-source"
+        });
+        assert!(question_source_id(&row).is_err());
+    }
+}
