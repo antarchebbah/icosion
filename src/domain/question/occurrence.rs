@@ -138,8 +138,8 @@ mod tests {
             r#"[{"id":"q1"},{"text":"no id"}]"#.to_owned(),
         )];
 
-        let error = build_occurrence_ledger(&documents, ALGIERS_SOURCE_IDENTITY_AUTHORITY)
-            .unwrap_err();
+        let error =
+            build_occurrence_ledger(&documents, ALGIERS_SOURCE_IDENTITY_AUTHORITY).unwrap_err();
 
         assert_eq!(error.source_path, "broken.json");
         assert_eq!(error.row_index, Some(1));
