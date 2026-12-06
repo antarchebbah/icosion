@@ -33,28 +33,17 @@ import unicodedata
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
-<<<<<<< HEAD
-from datetime import UTC, datetime
-=======
-from datetime import datetime, timezone
->>>>>>> origin/main
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from content_identity import (
     CLINICAL_CASE_REVISION_ALGORITHM,
-<<<<<<< HEAD
     QUESTION_REVISION_ALGORITHM,
-    ContentIdentityRegistry,
-    canonical_component,
-    category_uuid,
-=======
-    ContentIdentityRegistry,
     IDENTITY_EPOCH,
-    QUESTION_REVISION_ALGORITHM,
-    category_uuid,
+    ContentIdentityRegistry,
     canonical_component,
->>>>>>> origin/main
+    category_uuid,
     clinical_case_uuid,
     is_sha256,
     is_uuid,
@@ -66,13 +55,8 @@ from question_helpers import (
     Summary,
     clean_to_markdown,
     clean_to_pure_text,
-<<<<<<< HEAD
     combination_list,
     contains_html_markup,
-=======
-    contains_html_markup,
-    combination_list,
->>>>>>> origin/main
     correct_letter_set,
     extract_options,
     extract_question_rows,
@@ -332,11 +316,7 @@ class CurriculumTaxonomy:
     modules_by_normalized_name: dict[str, CurriculumModule]
 
     @classmethod
-<<<<<<< HEAD
     def empty(cls) -> CurriculumTaxonomy:
-=======
-    def empty(cls) -> "CurriculumTaxonomy":
->>>>>>> origin/main
         return cls({}, {})
 
     def resolve(
@@ -416,13 +396,9 @@ def _resolve_curriculum_placement(
         subcategory_name = raw_subcategory_name
         raw_prefix = f"{module.source_key}:"
         raw_subcategory_external_id = (
-<<<<<<< HEAD
-            raw_subcategory_key.removeprefix(raw_prefix)
-=======
             raw_subcategory_key[len(raw_prefix):]
             if raw_subcategory_key.startswith(raw_prefix)
             else raw_subcategory_key
->>>>>>> origin/main
         )
     subcategory_source_key = subcategory_uuid(
         category_source_key,
@@ -719,13 +695,7 @@ def _load_curriculum_taxonomy(path: Path) -> CurriculumTaxonomy:
         source_key = str(item.get("sourceKey") or "").strip()
         name = str(item.get("name") or "").strip()
         raw_study_level = item.get("studyLevel")
-<<<<<<< HEAD
         if raw_study_level is None or isinstance(raw_study_level, bool):
-=======
-        if raw_study_level is None:
-            study_level = None
-        elif isinstance(raw_study_level, bool):
->>>>>>> origin/main
             study_level = None
         elif isinstance(raw_study_level, int):
             study_level = raw_study_level
@@ -1057,11 +1027,7 @@ def main() -> None:
     )
 
     content_timestamp = _deterministic_content_timestamp(args.imported_at)
-<<<<<<< HEAD
     generated_at = content_timestamp or datetime.now(UTC).isoformat().replace(
-=======
-    generated_at = content_timestamp or datetime.now(timezone.utc).isoformat().replace(
->>>>>>> origin/main
         "+00:00", "Z"
     )
 
@@ -1354,11 +1320,7 @@ def _deterministic_content_timestamp(explicit: str | None) -> str | None:
             raise SystemExit(
                 "--imported-at must include a timezone (for example, Z or +01:00)"
             )
-<<<<<<< HEAD
         return parsed.astimezone(UTC).isoformat().replace("+00:00", "Z")
-=======
-        return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
->>>>>>> origin/main
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     if epoch is None:
         return None
@@ -1366,11 +1328,7 @@ def _deterministic_content_timestamp(explicit: str | None) -> str | None:
         seconds = int(epoch)
     except ValueError as error:
         raise SystemExit("SOURCE_DATE_EPOCH must be an integer Unix timestamp") from error
-<<<<<<< HEAD
     return datetime.fromtimestamp(seconds, UTC).isoformat().replace(
-=======
-    return datetime.fromtimestamp(seconds, timezone.utc).isoformat().replace(
->>>>>>> origin/main
         "+00:00", "Z"
     )
 
@@ -2553,13 +2511,8 @@ def _normalized_updated_at(row: dict[str, Any]) -> tuple[int, int] | None:
         except ValueError:
             return None
         if parsed.tzinfo is None:
-<<<<<<< HEAD
             parsed = parsed.replace(tzinfo=UTC)
         parsed = parsed.astimezone(UTC)
-=======
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        parsed = parsed.astimezone(timezone.utc)
->>>>>>> origin/main
         return int(parsed.timestamp()), parsed.microsecond * 1000
     return None
 
@@ -4673,11 +4626,7 @@ def _import_rows(
             ),
         ]
         for media_index, (role, value) in enumerate(media_refs):
-<<<<<<< HEAD
             is_url = bool(re.match(r"^https?://", value, flags=re.IGNORECASE))
-=======
-            is_url = bool(re.match(r"^https?://", value, flags=re.I))
->>>>>>> origin/main
             
             cur = conn.execute(
                 """
