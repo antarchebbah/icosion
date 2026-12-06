@@ -1,4 +1,15 @@
+import hashlib
+import json
+import os
+import re
 import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
 from content_identity import (
     ContentIdentityRegistry,
     category_uuid,
@@ -50,46 +61,6 @@ from question_helpers import (
     contains_html_markup,
     normalize_response_type,
 )
-import hashlib
-import json
-import os
-import re
-import subprocess
-import sys
-import tempfile
-import unittest
-from pathlib import Path
-from unittest import mock
-
-    EXAM_OCCURRENCE_PARSER_VERSION,
-    EXPLANATION_PROFILE_FULL,
-    EXPLANATION_PROFILE_WITHOUT_ALL,
-    EXPLANATION_PROFILE_WITHOUT_OPTION,
-    EXPLANATION_PROFILE_WITHOUT_QUESTION,
-    _aggregate_input_hash,
-    _analyze_source_quality,
-    _audit_database,
-    _auto_curriculum_taxonomy,
-    _build_quarantine_plan,
-    _configure_sqlite,
-    _create_schema,
-    _deterministic_content_timestamp,
-    _exam_source_for_occurrence,
-    _normalize_tag,
-    _occurrence_fingerprint,
-    _parse_exam_occurrence,
-    _resolve_curriculum_placement,
-    _schema_fingerprint,
-    _stabilize_subcategory_order,
-    validate_rows,
-)
-from question_helpers import (
-    clean_to_markdown,
-    clean_to_pure_text,
-    contains_html_markup,
-    normalize_response_type,
-)
-
 _IDENTITY_REGISTRY = ContentIdentityRegistry()
 
 
