@@ -83,16 +83,22 @@ pub fn normalize_answer_contract(row: &Value) -> AnswerContract {
         "qrocKeyPoints",
         "qrocModelAnswer",
     ] {
-        saq_answers.extend(string_list(row.get(key)));
+        saq_answers.extend(
+            string_list(row.get(key))
+                .into_iter()
+                .map(|answer| clean_saq_text(&answer))
+                .filter(|answer| !answer.is_empty()),
+        );
     }
     if let Some(correct) = row
         .get("Correct")
         .or_else(|| row.get("correct"))
         .and_then(value_text)
-        && correct.trim() != "-"
-        && !correct.trim().is_empty()
     {
-        saq_answers.insert(correct.trim().to_owned());
+        let correct = clean_saq_text(&correct);
+        if correct != "-" && !correct.is_empty() {
+            saq_answers.insert(correct);
+        }
     }
 
     let grading_criteria = row
@@ -190,6 +196,10 @@ fn truthy(value: &Value) -> bool {
     matches!(value, Value::Bool(true))
         || matches!(value, Value::Number(number) if number.as_i64() == Some(1) || number.as_u64() == Some(1))
         || matches!(value, Value::String(text) if text == "true" || text == "True")
+}
+
+fn clean_saq_text(value: &str) -> String {
+    value.replace('\0', "").trim().to_owned()
 }
 
 fn value_text(value: &Value) -> Option<String> {
@@ -411,9 +421,11 @@ mod tests {
                     "isCorrect": false
                 }
             ],
-            "qrocGradingCriteria": "Critère\0source"
+            "qrocGradingCriteria": "Critère\0source",
+            "expectedAnswers": ["Réponse\0source"]
         }));
 
+        assert_eq!(contract.saq_answers, vec!["Réponsesource"]);
         assert_eq!(
             contract.options[0].explanation.as_deref(),
             Some("Avant\0après")
