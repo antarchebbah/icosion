@@ -392,6 +392,7 @@ mod tests {
         assert_eq!(qroc.saq_grading_criteria.as_deref(), Some("Award marks"));
         assert_eq!(qroc.options.len(), 0);
     }
+
     #[test]
     fn preserves_embedded_null_bytes_in_source_explanations() {
         let contract = normalize_answer_contract(&json!({
@@ -402,7 +403,7 @@ mod tests {
                     "id": "A",
                     "text": "Option A",
                     "isCorrect": true,
-                    "explanation": "Avant\\0après"
+                    "explanation": "Avant\0après"
                 },
                 {
                     "id": "B",
@@ -410,16 +411,16 @@ mod tests {
                     "isCorrect": false
                 }
             ],
-            "qrocGradingCriteria": "Critère\\0source"
+            "qrocGradingCriteria": "Critère\0source"
         }));
 
         assert_eq!(
             contract.options[0].explanation.as_deref(),
-            Some("Avant\\0après")
+            Some("Avant\0après")
         );
         assert_eq!(
             contract.saq_grading_criteria.as_deref(),
-            Some("Critère\\0source")
+            Some("Critère\0source")
         );
     }
 
