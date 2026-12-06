@@ -275,11 +275,15 @@ mod tests {
         let json = std::fs::read_to_string(path).expect("read Algiers source fixture");
         let parsed = SourceSnapshot::parse(&json).expect("parse Algiers source fixture");
         assert_eq!(parsed.collections.len(), 70);
+        let collection_question_counts: Vec<_> = parsed
+            .collections
+            .iter()
+            .map(|collection| (&collection.name, collection.data.questions.len()))
+            .collect();
         assert_eq!(
             parsed.question_count(),
             4_170,
-            "per-collection question counts: {:?}",
-            parsed.collections.iter().map(|c| (&c.name, c.data.questions.len())).collect::<Vec<_>>()
+            "per-collection question counts: {collection_question_counts:?}"
         );
         assert_eq!(
             parsed
