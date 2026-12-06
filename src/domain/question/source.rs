@@ -284,9 +284,8 @@ mod tests {
         assert_eq!(
             actual,
             (4_283, 64_650),
-            "Algiers source files must match build_summary_algiers.json in input order;              quizzes1={}, quizzes2={}, total={}",
-            actual.0,
-            actual.1,
+            "Algiers source files must match build_summary_algiers.json in input order; actual counts: {:?}, total={}",
+            actual,
             actual.0 + actual.1
         );
         assert_eq!(actual.0 + actual.1, 68_933);
